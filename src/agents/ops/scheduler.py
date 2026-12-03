@@ -10,7 +10,11 @@ src/agents/map/scheduler.py, so two Railway instances never double-run).
   guide videos   every 12 h -> oEmbed check of every launch-guide YouTube pick;
                  dead embeds hidden + Mission Control alert (2026-11-23).
 
-VERCEL_USAGE_DISABLED=1 / ROCKSTAR_MAP_WATCH_DISABLED=1 / GUIDE_VIDEO_HEALTH_DISABLED=1
+  patch watch    every 6 h -> new GTA 6 patch versions (Rockstar notes +
+                 discovery headlines) queue an update-agent revision for every
+                 patch_sensitive article, inside 24 h (2026-12-02).
+
+VERCEL_USAGE_DISABLED=1 / ROCKSTAR_MAP_WATCH_DISABLED=1 / GUIDE_VIDEO_HEALTH_DISABLED=1 / PATCH_WATCH_DISABLED=1
 turn them off for an instance.
 """
 
@@ -29,12 +33,14 @@ log = logging.getLogger(__name__)
 VERCEL_USAGE_INTERVAL = timedelta(hours=12)
 ROCKSTAR_MAP_INTERVAL = timedelta(minutes=30)
 GUIDE_VIDEO_INTERVAL = timedelta(hours=12)
+PATCH_WATCH_INTERVAL = timedelta(hours=6)
 TICK_SECONDS = 300
 
 
 def tick(sb: Any, check: Optional[Callable[..., dict]] = None,
          map_watch: Optional[Callable[[Any], dict]] = None,
-         video_health: Optional[Callable[[Any], dict]] = None) -> dict:
+         video_health: Optional[Callable[[Any], dict]] = None,
+         patch_watch: Optional[Callable[[Any], dict]] = None) -> dict:
     now = _now()
     ran: dict = {}
     if os.environ.get("VERCEL_USAGE_DISABLED") != "1":
@@ -61,6 +67,14 @@ def tick(sb: Any, check: Optional[Callable[..., dict]] = None,
                 ran["guide_videos"] = video_health(sb)
             except Exception as exc:   # already in audit_log
                 ran["guide_videos"] = {"error": str(exc)}
+    if os.environ.get("PATCH_WATCH_DISABLED") != "1":
+        if due(sb, "patch_watch_claim", PATCH_WATCH_INTERVAL, now) and _claim(sb, "patch_watch_claim", now):
+            if patch_watch is None:
+                from src.agents.content.patch_watch import run_check as patch_watch
+            try:
+                ran["patch_watch"] = patch_watch(sb)
+            except Exception as exc:   # already in audit_log
+                ran["patch_watch"] = {"error": str(exc)}
     return ran
 
 
