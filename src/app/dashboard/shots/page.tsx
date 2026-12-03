@@ -13,7 +13,7 @@ import type { Article } from '@/lib/types'
 
 type Row = Pick<Article, 'id' | 'slug' | 'title' | 'status' | 'guide_group' | 'article_type' | 'screenshot_slots'>
 
-const GROUP_ORDER = ['missables', 'robberies', 'weapons', 'vehicles']
+const GROUP_ORDER = ['missables', 'robberies', 'weapons', 'vehicles', 'money', 'side-missions', 'collectibles', 'cards', 'systems']
 
 export default function ShotListPage() {
   const [rows, setRows] = useState<Row[] | null>(null)

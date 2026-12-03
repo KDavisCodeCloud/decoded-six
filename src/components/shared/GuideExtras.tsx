@@ -28,6 +28,11 @@ const GROUP_LABEL: Record<string, string> = {
   robberies: 'Robberies',
   weapons: 'Unique Weapons',
   vehicles: 'Rare Cars',
+  money: 'Money',
+  'side-missions': 'Side Missions & Secrets',
+  collectibles: 'Collectibles & Stunts',
+  cards: 'Collectible Cards',
+  systems: 'Garages, Cars & Trophies',
 }
 
 export function GuideSeriesNav({ series, currentId, group, prefix }: {
