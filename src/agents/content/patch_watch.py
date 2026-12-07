@@ -36,7 +36,7 @@ import httpx
 
 AGENT_ID = "dsx-patch-watch"
 DEFAULT_NOTES_URLS = (
-    "https://support.rockstargames.com/articles/gta-vi-title-update-notes",
+    "https://support.rockstargames.com/articles/sN5pEdFYZdlvijKXd6xpJ/grand-theft-auto-vi-launch-updates-ps5-xbox-series-x-or-s",
 )
 _VERSION_RE = re.compile(
     r"\b(?:title\s+update|update|patch(?:\s+notes)?|version|v)\s*[:#-]?\s*v?(\d{1,2}(?:\.\d{1,3}){1,3})\b",

@@ -6,6 +6,9 @@ export interface ScreenshotSlotData {
   url?: string | null
   width?: number | null
   height?: number | null
+  // Map location cards (Kelvin, 2026-12-06) carry their own credit line;
+  // console captures fall back to the DecodedSix screenshot credit.
+  credit?: string | null
 }
 
 // A {{screenshot:<filename>}} marker in a guide body. Filled slots are Kelvin's
@@ -28,7 +31,7 @@ export function ScreenshotSlot({ slot }: { slot?: ScreenshotSlotData }) {
       />
       <figcaption className="mt-2 text-center text-sm text-whisper">
         {slot.alt}
-        <span className="mt-0.5 block text-xs opacity-70">Screenshot: DecodedSix (GTA 6 © Rockstar Games)</span>
+        <span className="mt-0.5 block text-xs opacity-70">{slot.credit || 'Screenshot: DecodedSix (GTA 6 © Rockstar Games)'}</span>
       </figcaption>
     </figure>
   )

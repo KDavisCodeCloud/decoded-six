@@ -2331,6 +2331,7 @@ def run_content_agent(
     supabase_client: Optional[Any] = None,
     anthropic_client: Optional[Any] = None,
     guide_spec: Optional[dict] = None,
+    allow_duplicate: bool = False,
 ) -> dict:
     """
     Run DSX-CA1 for one article. Returns {article_id, slug, status, queue_index}.
@@ -2367,6 +2368,13 @@ def run_content_agent(
             this flag and still hard-block; this exists for the follow-up
             coverage model (initial report, then a more specific piece as
             facts firm up) that news sites run on, not to defeat the gate.
+        allow_duplicate: owner-authorized (Kelvin, 2026-12-06: "duplicates
+            doesn't matter because the context may be different"). Guides
+            only, and only together with dedup_override_reason: a DUPLICATE
+            verdict that names real matched articles proceeds as a NEW
+            guide, logged as a 'dedup_override' audit row. A DUPLICATE from
+            a failed gate call (no matched slugs) still blocks -- that is a
+            check that never ran, not an overlap a human looked at.
         supabase_client: injectable for testing
         anthropic_client: injectable for testing
     """
@@ -2421,6 +2429,26 @@ def run_content_agent(
         # already exists. See dedup_gate.py for the full rationale.
         gate = check_topic_against_inventory(state["topic"], state.get("fact_brief", ""), sb, ai)
         gate = _series_exempt_gate(gate, state, sb)
+
+        if (gate["verdict"] == "DUPLICATE" and allow_duplicate and dedup_override_reason
+                and article_type in GUIDE_TYPES and gate.get("matched_slugs")):
+            _audit(
+                sb, None, "dedup_override", "success",
+                error=(
+                    f"topic={state['topic']!r} verdict=DUPLICATE "
+                    f"matched={gate['matched_slugs']} "
+                    f"gate_reason={gate['reason']!r} "
+                    f"override_reason={dedup_override_reason!r}"
+                ),
+            )
+            log.warning("[%s] dedup override: writing %r as NEW despite DUPLICATE verdict against %s -- %s",
+                        AGENT_ID, state["topic"], gate["matched_slugs"], dedup_override_reason)
+            # The overlapping articles become adjacent coverage, so the new
+            # guide links to them instead of re-covering their ground.
+            rows = (sb.table("articles").select("slug, title").in_("slug", gate["matched_slugs"])
+                    .execute().data or [])
+            gate = {**gate, "verdict": "CLEAR",
+                    "adjacent": [{"slug": r["slug"], "title": r["title"]} for r in rows][:5]}
 
         if gate["verdict"] == "DUPLICATE":
             log_blocked(sb, state["topic"], gate["matched_slugs"], gate["reason"])

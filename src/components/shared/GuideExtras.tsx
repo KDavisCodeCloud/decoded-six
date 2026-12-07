@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { PUBLIC_MARKER_STATUSES } from '@/lib/map-categories'
 import { CATEGORY_LABELS } from '@/components/map/MarkerPopup'
 import type { Article } from '@/lib/types'
 
@@ -65,7 +66,7 @@ export async function getLinkedPins(articleId: string): Promise<PinRow[]> {
     .from('map_markers')
     .select('id, name, category, area_name')
     .eq('linked_article_id', articleId)
-    .eq('status', 'published')
+    .in('status', [...PUBLIC_MARKER_STATUSES])
     .order('name')
     .limit(12)
   return (data as PinRow[] | null) ?? []

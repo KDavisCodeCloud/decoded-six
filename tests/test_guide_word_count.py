@@ -1,5 +1,6 @@
 """Body word count + launch-guide gates (Kelvin, 2026-11-23). No network, no DB."""
 import pytest
+from unittest.mock import MagicMock
 
 from src.agents.content import content_agent as ca
 from src.agents.content.ds_humanizer import _body_word_count as humanizer_count
@@ -161,3 +162,45 @@ def test_series_exemption_only_inside_the_same_guide_group():
     other = _FakeSB([{"slug": "gta-6-chapter-1-missables-tourist-trap", "guide_group": None}])
     assert ca._series_exempt_gate(gate, st, other)["verdict"] == "DUPLICATE"
     assert ca._series_exempt_gate(gate, {"topic": "x"}, same)["verdict"] == "DUPLICATE"
+
+
+def _dup_run(monkeypatch, matched, **kw):
+    """Run run_content_agent until just after the dedup gate."""
+    import src.agents.content.content_agent as ca
+
+    class Stop(Exception):
+        pass
+
+    gate = {"verdict": "DUPLICATE", "matched_slugs": matched, "reason": "r", "adjacent": []}
+    monkeypatch.setattr(ca, "check_topic_against_inventory", lambda *a, **k: dict(gate))
+    monkeypatch.setattr(ca, "_series_exempt_gate", lambda g, *a: g)
+    monkeypatch.setattr(ca, "log_blocked", lambda *a, **k: None)
+    audits = []
+    monkeypatch.setattr(ca, "_audit", lambda sb, aid, action, result, **k: audits.append(action))
+    monkeypatch.setattr(ca, "_node_topic_picker", lambda st, sb: {**st, "topic": "t"})
+
+    def stop(*a, **k):
+        raise Stop()
+    monkeypatch.setattr(ca, "_node_writer", stop)
+    sb = MagicMock()
+    sb.table.return_value.select.return_value.in_.return_value.execute.return_value.data = [
+        {"slug": s, "title": s.upper()} for s in matched]
+    try:
+        ca.run_content_agent("guide", "t", supabase_client=sb, anthropic_client=MagicMock(),
+                             guide_spec={"sources": ["a", "b"]}, **kw)
+    except Stop:
+        return "proceeded", audits
+    except ca.ContentAgentError as e:
+        if isinstance(e.__cause__, Stop):
+            return "proceeded", audits
+        return f"blocked:{e}", audits
+    return "other", audits
+
+
+def test_duplicate_override_needs_both_flags_and_real_matches(monkeypatch):
+    r, _ = _dup_run(monkeypatch, ["x"], dedup_override_reason="why")
+    assert r.startswith("blocked")
+    r, a = _dup_run(monkeypatch, ["x"], dedup_override_reason="why", allow_duplicate=True)
+    assert r == "proceeded" and "dedup_override" in a
+    r, _ = _dup_run(monkeypatch, [], dedup_override_reason="why", allow_duplicate=True)
+    assert r.startswith("blocked")      # gate call failed: no override
