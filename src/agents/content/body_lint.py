@@ -120,11 +120,18 @@ def _unique(names: Iterable[str]) -> list[str]:
 _OUTLET_RES = [(n, _name_re(n)) for n in _unique(OUTLET_NAMES)]
 
 
+_GAME_WORDS = {"vice", "rockstar", "rockstar games", "rockstar support", "playstation", "xbox", "sony",
+               "microsoft", "lg", "secretlab", "samsung", "amazon", "steam", "youtube", "netflix", "spotify"}
+
+
 def outlet_mentions(text: str, extra_names: Iterable[str] = ()) -> list[str]:
     """Every outlet/creator name or attribution phrase found in body text."""
     body = body_text(text)
     hits: list[str] = []
     known = {n.lower() for n, _ in _OUTLET_RES}
+    # Source labels that are also game words or the product under review
+    # ("Vice" the magazine vs Vice City) are not treated as outlet names.
+    extra_names = [n for n in extra_names if n and n.lower() not in _GAME_WORDS]
     pats = list(_OUTLET_RES) + [(n, _name_re(n)) for n in _unique(extra_names)
                                 if len(n) >= 3 and n.lower() not in known]
     for name, rx in pats:
@@ -222,7 +229,8 @@ def mismatched_links(text: str) -> list[str]:
             slug = path.split("/")[-1]
             a = {w for w in re.findall(r"[a-z0-9]+", anchor.lower()) if w not in stop}
             s_ = {w for w in slug.split("-") if w not in stop}
-            if a and s_ and not (a & s_):
+            stem = lambda w: w[:5]
+            if a and s_ and not ({stem(w) for w in a} & {stem(w) for w in s_}):
                 out.append(f"[{anchor}]({href})")
     return out
 
