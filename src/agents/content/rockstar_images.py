@@ -34,7 +34,7 @@ from typing import TypedDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 TIER1_IMAGES_ROOT = REPO_ROOT / "public" / "images" / "tier1"
-BASE = "https://www.rockstargames.com/VI/_next/static/media"  # hotlinked fallback, Ultimate Edition / Vintage Vice City Pack only
+BASE = "/images/tier1/rockstar"  # self-hosted mirror (2026-12-29) -- never hotlink rockstargames.com
 
 
 class RockstarImage(TypedDict):
@@ -177,36 +177,36 @@ def _build_local_registry() -> list[RockstarImage]:
 # the TS file's fuller set rather than the other way around, so this
 # pass doesn't regress data that already existed correctly on one side.
 _HOTLINKED_IMAGES: list[RockstarImage] = [
-    {"url": f"{BASE}/ULTIMATE_EDITION_01.16qc1xq5nigg1.jpg", "caption": "GTA 6 Ultimate Edition", "category": "ultimate_edition", "tags": ["ultimate edition", "pre-order", "dlc"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_02.0q-6.nrtf~jj0.jpg", "caption": "GTA 6 Ultimate Edition", "category": "ultimate_edition", "tags": ["ultimate edition", "pre-order", "dlc"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_GROTTI_CHEETAH_01.0a.wy3s_ogjey.jpg", "caption": "'95 Grotti Cheetah", "category": "ultimate_edition", "tags": ["grotti cheetah", "vehicle", "car", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_GROTTI_CHEETAH_02.0rkrlsu_dg~ww.jpg", "caption": "'95 Grotti Cheetah", "category": "ultimate_edition", "tags": ["grotti cheetah", "vehicle", "car", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_HAWK_AND_LITTLE_MORGAN_REVOLVERS_01.0~3pdc~~sing4.jpg", "caption": "Hawk & Little Morgan Revolvers", "category": "ultimate_edition", "tags": ["revolver", "weapon", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_HAWK_AND_LITTLE_MORGAN_REVOLVERS_02.04e_9jco7lluf.jpg", "caption": "Hawk & Little Morgan Revolvers", "category": "ultimate_edition", "tags": ["revolver", "weapon", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_WEAPON_VARIANTS_01.12licq0_o7mb5.jpg", "caption": "Personalized Weapon Variants", "category": "ultimate_edition", "tags": ["weapon", "pistol", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_VICE_CITY_STYLE_01.0.u1gt~99yzks.jpg", "caption": "Vice City Style", "category": "ultimate_edition", "tags": ["outfit", "style", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_VICE_CITY_STYLE_02.0c-r4s-x7srt5.jpg", "caption": "Vice City Style", "category": "ultimate_edition", "tags": ["outfit", "style", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_VAPID_GANADO_RETRO_BUILD_01.062dgvkwdynw5.jpg", "caption": "Ganado Retro Build", "category": "ultimate_edition", "tags": ["ganado", "truck", "vehicle", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_SQUALO_01.0cim7hj58ypb1.jpg", "caption": "Shitzu Squalo Watercraft", "category": "ultimate_edition", "tags": ["squalo", "boat", "watercraft", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_VAPID_BUGGY_01.0jxfiql~371ik.jpg", "caption": "'67 Vapid Dominator Buggy", "category": "ultimate_edition", "tags": ["buggy", "off-road", "vehicle", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_VAPID_BUGGY_02.0tf15jp~61bkj.jpg", "caption": "'67 Vapid Dominator Buggy", "category": "ultimate_edition", "tags": ["buggy", "off-road", "vehicle", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_ELECTRIC_FANG_01.04tsytu7qp2b-.jpg", "caption": "Electric Fang Tattoo Shop", "category": "ultimate_edition", "tags": ["tattoo", "electric fang", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_WYMAN_CAR_COLLECTION_01.0swhrm__iu~6b.jpg", "caption": "Classic Car Collection", "category": "ultimate_edition", "tags": ["classic cars", "vehicles", "ultimate edition", "wyman"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_WYMAN_CAR_COLLECTION_02.0_biiqjqkpg2b.jpg", "caption": "Classic Car Collection", "category": "ultimate_edition", "tags": ["classic cars", "vehicles", "ultimate edition", "wyman"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_RIDEOUT_CUSTOMS_01.065-ms8~k8vbq.jpg", "caption": "Rideout Customs Mod Shop", "category": "ultimate_edition", "tags": ["rideout customs", "mod shop", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_SARAS_SALON_01.0gn7dwlvcgz17.jpg", "caption": "Sara's Unisex Salon", "category": "ultimate_edition", "tags": ["sara's salon", "hair", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_STOCK_305_01.0vuq0m5_1j-17.jpg", "caption": "Stock 305 Clothing Store", "category": "ultimate_edition", "tags": ["stock 305", "clothing", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_GOODTIME_GEAR_01.0t7de8dow381q.jpg", "caption": "Goodtime Gear", "category": "ultimate_edition", "tags": ["goodtime gear", "apparel", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_PTT_STORE_01.0seuocb~7b1-q.jpg", "caption": "PTT YOUNGIN$ Compound", "category": "ultimate_edition", "tags": ["ptt", "gang", "ultimate edition"]},
-    {"url": f"{BASE}/ULTIMATE_EDITION_ONE_EYED_WILLIE_01.0n7-__or5f.b6.jpg", "caption": "One-Eyed Willie's Mod Shop", "category": "ultimate_edition", "tags": ["one-eyed willie", "mod shop", "off-road", "ultimate edition"]},
-    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_01.05zaof7o1uz.3.jpg", "caption": "Vintage Vice City Pack", "category": "vintage_vice_city", "tags": ["vintage vice city", "pre-order", "pack"]},
-    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_02.14mvx9a15z8jv.jpg", "caption": "Vintage Vice City Pack", "category": "vintage_vice_city", "tags": ["vintage vice city", "pre-order", "pack"]},
-    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_VAPID_STANIER_01.004m_8d1~qngy.jpg", "caption": "'55 Vapid Stanier", "category": "vintage_vice_city", "tags": ["vapid stanier", "car", "vehicle", "vintage vice city"]},
-    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_VAPID_STANIER_02.0s2wun4_vzld2.jpg", "caption": "'55 Vapid Stanier", "category": "vintage_vice_city", "tags": ["vapid stanier", "car", "vehicle", "vintage vice city"]},
-    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_EXCLUSIVE_LOOKS_01.15zo0h-xdm91b.jpg", "caption": "Vintage Vice City Outfits & Hairstyles", "category": "vintage_vice_city", "tags": ["outfit", "hairstyle", "style", "vintage vice city"]},
-    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_EXCLUSIVE_LOOKS_02.12udfnroe-lah.jpg", "caption": "Vintage Vice City Outfits & Hairstyles", "category": "vintage_vice_city", "tags": ["outfit", "hairstyle", "style", "vintage vice city"]},
-    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_EXCLUSIVE_LOOKS_03.0au1tphsftqm5.jpg", "caption": "Vintage Vice City Outfits & Hairstyles", "category": "vintage_vice_city", "tags": ["outfit", "hairstyle", "style", "vintage vice city"]},
-    {"url": f"{BASE}/VINTAGE_VICE_CITY_WEAPON_PATTERN_01.0gybtumgwdcoi.jpg", "caption": "Vintage Vice City Weapon Pattern", "category": "vintage_vice_city", "tags": ["weapon", "pattern", "vintage vice city"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_01-16qc1xq5nigg1.webp", "caption": "GTA 6 Ultimate Edition", "category": "ultimate_edition", "tags": ["ultimate edition", "pre-order", "dlc"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_02-0q-6-nrtf-jj0.webp", "caption": "GTA 6 Ultimate Edition", "category": "ultimate_edition", "tags": ["ultimate edition", "pre-order", "dlc"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_GROTTI_CHEETAH_01-0a-wy3s_ogjey.webp", "caption": "'95 Grotti Cheetah", "category": "ultimate_edition", "tags": ["grotti cheetah", "vehicle", "car", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_GROTTI_CHEETAH_02-0rkrlsu_dg-ww.webp", "caption": "'95 Grotti Cheetah", "category": "ultimate_edition", "tags": ["grotti cheetah", "vehicle", "car", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_HAWK_AND_LITTLE_MORGAN_REVOLVERS_01-0-3pdc-sing4.webp", "caption": "Hawk & Little Morgan Revolvers", "category": "ultimate_edition", "tags": ["revolver", "weapon", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_HAWK_AND_LITTLE_MORGAN_REVOLVERS_02-04e_9jco7lluf.webp", "caption": "Hawk & Little Morgan Revolvers", "category": "ultimate_edition", "tags": ["revolver", "weapon", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_WEAPON_VARIANTS_01-12licq0_o7mb5.webp", "caption": "Personalized Weapon Variants", "category": "ultimate_edition", "tags": ["weapon", "pistol", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_VICE_CITY_STYLE_01-0-u1gt-99yzks.webp", "caption": "Vice City Style", "category": "ultimate_edition", "tags": ["outfit", "style", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_VICE_CITY_STYLE_02-0c-r4s-x7srt5.webp", "caption": "Vice City Style", "category": "ultimate_edition", "tags": ["outfit", "style", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_VAPID_GANADO_RETRO_BUILD_01-062dgvkwdynw5.webp", "caption": "Ganado Retro Build", "category": "ultimate_edition", "tags": ["ganado", "truck", "vehicle", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_SQUALO_01-0cim7hj58ypb1.webp", "caption": "Shitzu Squalo Watercraft", "category": "ultimate_edition", "tags": ["squalo", "boat", "watercraft", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_VAPID_BUGGY_01-0jxfiql-371ik.webp", "caption": "'67 Vapid Dominator Buggy", "category": "ultimate_edition", "tags": ["buggy", "off-road", "vehicle", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_VAPID_BUGGY_02-0tf15jp-61bkj.webp", "caption": "'67 Vapid Dominator Buggy", "category": "ultimate_edition", "tags": ["buggy", "off-road", "vehicle", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_ELECTRIC_FANG_01-04tsytu7qp2b.webp", "caption": "Electric Fang Tattoo Shop", "category": "ultimate_edition", "tags": ["tattoo", "electric fang", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_WYMAN_CAR_COLLECTION_01-0swhrm__iu-6b.webp", "caption": "Classic Car Collection", "category": "ultimate_edition", "tags": ["classic cars", "vehicles", "ultimate edition", "wyman"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_WYMAN_CAR_COLLECTION_02-0_biiqjqkpg2b.webp", "caption": "Classic Car Collection", "category": "ultimate_edition", "tags": ["classic cars", "vehicles", "ultimate edition", "wyman"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_RIDEOUT_CUSTOMS_01-065-ms8-k8vbq.webp", "caption": "Rideout Customs Mod Shop", "category": "ultimate_edition", "tags": ["rideout customs", "mod shop", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_SARAS_SALON_01-0gn7dwlvcgz17.webp", "caption": "Sara's Unisex Salon", "category": "ultimate_edition", "tags": ["sara's salon", "hair", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_STOCK_305_01-0vuq0m5_1j-17.webp", "caption": "Stock 305 Clothing Store", "category": "ultimate_edition", "tags": ["stock 305", "clothing", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_GOODTIME_GEAR_01-0t7de8dow381q.webp", "caption": "Goodtime Gear", "category": "ultimate_edition", "tags": ["goodtime gear", "apparel", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_PTT_STORE_01-0seuocb-7b1-q.webp", "caption": "PTT YOUNGIN$ Compound", "category": "ultimate_edition", "tags": ["ptt", "gang", "ultimate edition"]},
+    {"url": f"{BASE}/ULTIMATE_EDITION_ONE_EYED_WILLIE_01-0n7-__or5f-b6.webp", "caption": "One-Eyed Willie's Mod Shop", "category": "ultimate_edition", "tags": ["one-eyed willie", "mod shop", "off-road", "ultimate edition"]},
+    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_01-05zaof7o1uz-3.webp", "caption": "Vintage Vice City Pack", "category": "vintage_vice_city", "tags": ["vintage vice city", "pre-order", "pack"]},
+    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_02-14mvx9a15z8jv.webp", "caption": "Vintage Vice City Pack", "category": "vintage_vice_city", "tags": ["vintage vice city", "pre-order", "pack"]},
+    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_VAPID_STANIER_01-004m_8d1-qngy.webp", "caption": "'55 Vapid Stanier", "category": "vintage_vice_city", "tags": ["vapid stanier", "car", "vehicle", "vintage vice city"]},
+    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_VAPID_STANIER_02-0s2wun4_vzld2.webp", "caption": "'55 Vapid Stanier", "category": "vintage_vice_city", "tags": ["vapid stanier", "car", "vehicle", "vintage vice city"]},
+    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_EXCLUSIVE_LOOKS_01-15zo0h-xdm91b.webp", "caption": "Vintage Vice City Outfits & Hairstyles", "category": "vintage_vice_city", "tags": ["outfit", "hairstyle", "style", "vintage vice city"]},
+    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_EXCLUSIVE_LOOKS_02-12udfnroe-lah.webp", "caption": "Vintage Vice City Outfits & Hairstyles", "category": "vintage_vice_city", "tags": ["outfit", "hairstyle", "style", "vintage vice city"]},
+    {"url": f"{BASE}/VINTAGE_VICE_CITY_PACK_EXCLUSIVE_LOOKS_03-0au1tphsftqm5.webp", "caption": "Vintage Vice City Outfits & Hairstyles", "category": "vintage_vice_city", "tags": ["outfit", "hairstyle", "style", "vintage vice city"]},
+    {"url": f"{BASE}/VINTAGE_VICE_CITY_WEAPON_PATTERN_01-0gybtumgwdcoi.webp", "caption": "Vintage Vice City Weapon Pattern", "category": "vintage_vice_city", "tags": ["weapon", "pattern", "vintage vice city"]},
 ]
 
 ROCKSTAR_IMAGES: list[RockstarImage] = _build_local_registry() + _HOTLINKED_IMAGES

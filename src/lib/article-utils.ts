@@ -23,7 +23,7 @@ export const UTILITY_PAGE_SLUGS = new Set([
 ])
 
 const COVER_ART =
-  'https://www.rockstargames.com/VI/_next/static/media/Official_Cover_Art_landscape.12.uu2irr.2_a.jpg'
+  '/images/tier1/rockstar/Official_Cover_Art_landscape-12-uu2irr-2_a.webp'
 
 /**
  * Returns a matching Rockstar press image URL for a set of article tags.

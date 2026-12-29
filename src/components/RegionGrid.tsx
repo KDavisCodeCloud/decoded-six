@@ -17,7 +17,7 @@ const REGIONS: Region[] = [
   {
     name: 'Vice City',
     desc: 'The neon-soaked urban core of Leonida returns bigger and more detailed than ever. South Leonida\'s crown jewel features an expanded downtown skyline, beach strips, affluent neighborhoods, shopping malls, nightclubs, and a criminal underground that runs twenty-four hours. Every block tells a story.',
-    img: 'https://www.rockstargames.com/VI/_next/static/media/Vice_City_01.135x56yoeu.6t.jpg',
+    img: '/images/tier1/rockstar/Vice_City_01-135x56yoeu-6t.webp',
     subLocations: ['Downtown Vice City', 'Ocean Beach', 'Little Haiti', 'Starfish Island', 'Vice City Beach', 'Vice City Port'],
     climate: 'Subtropical — humid summers, warm winters',
     vibe: 'Urban, high-density, criminal enterprise',
@@ -26,7 +26,7 @@ const REGIONS: Region[] = [
   {
     name: 'Leonida Keys',
     desc: 'An archipelago of subtropical islands off the southern coast, connected to the mainland by causeways and bridges. Turquoise shallows, fishing villages, luxury marinas, and the kind of quiet that makes you very aware when something is coming.',
-    img: 'https://www.rockstargames.com/VI/_next/static/media/Leonida_Keys_01.0zgz7tveur6y8.jpg',
+    img: '/images/tier1/rockstar/Leonida_Keys_01-0zgz7tveur6y8.webp',
     subLocations: ['Northern Keys', 'South Key Marina', 'Pelican Cay', 'Causeway Bridge', 'Fishing Villages'],
     climate: 'Tropical — consistent heat, seasonal storms',
     vibe: 'Isolated, coastal, smuggler territory',
@@ -35,7 +35,7 @@ const REGIONS: Region[] = [
   {
     name: 'Grassrivers',
     desc: 'Vast wetlands covering the northern reaches of Leonida. A labyrinth of swampland, bayou communities, shallow waterways, and dense cypress forest. The kind of place where things get buried and people disappear. Leonida keeps its oldest secrets here.',
-    img: 'https://www.rockstargames.com/VI/_next/static/media/Grassrivers_01.1096rw4lbjur_.jpg',
+    img: '/images/tier1/rockstar/Grassrivers_01-1096rw4lbjur_.webp',
     subLocations: ['Cypress Bayou', 'Mudflat Communities', 'Northern Waterways', 'Grassrivers Junction', 'Backwoods Settlements'],
     climate: 'Humid subtropical — fog, standing water year-round',
     vibe: 'Rural, isolated, lawless backwoods',
@@ -44,7 +44,7 @@ const REGIONS: Region[] = [
   {
     name: 'Mount Kalaga',
     desc: 'A federally protected national park carved into the western highlands. Dense old-growth forest, dramatic elevation, and views that stretch across the entire state. Militia presence has been confirmed in the upper ranges. The wilderness is real — so is the danger.',
-    img: 'https://www.rockstargames.com/VI/_next/static/media/Mount_Kalaga_National_Park_01.0v5fl0f83hjv_.jpg',
+    img: '/images/tier1/rockstar/Mount_Kalaga_National_Park_01-0v5fl0f83hjv_.webp',
     subLocations: ['Kalaga Summit', 'National Park Visitor Center', 'Upper Ridge Militia Zone', 'Mountain Trails', 'Ranger Stations'],
     climate: 'Highland — cooler temperatures, seasonal snow at elevation',
     vibe: 'Wilderness, survivalist, off-grid',
@@ -53,7 +53,7 @@ const REGIONS: Region[] = [
   {
     name: 'Port Gellhorn',
     desc: 'Leonida\'s northern industrial port. Container shipping, freight rail, heavy industry — and every bit of criminal logistics that comes with it. Cargo manifests here have a history of getting creative. The city runs on what comes through Port Gellhorn.',
-    img: 'https://www.rockstargames.com/VI/_next/static/media/Port_Gellhorn_01.0fmisvza-5-cq.jpg',
+    img: '/images/tier1/rockstar/Port_Gellhorn_01-0fmisvza-5-cq.webp',
     subLocations: ['Container Terminal', 'Freight Rail Yard', 'Industrial District', 'Gellhorn Dockside', 'Warehouse Quarter'],
     climate: 'Coastal — sea breeze, occasional fog',
     vibe: 'Industrial, working-class, organized crime hub',
@@ -62,7 +62,7 @@ const REGIONS: Region[] = [
   {
     name: 'Ambrosia',
     desc: 'Leonida\'s premier gated enclave on the southeast peninsula. Waterfront estates, yacht clubs, private security, and old money that does not ask too many questions. Crime in Ambrosia wears a blazer. The most dangerous people here drive Bentleys.',
-    img: 'https://www.rockstargames.com/VI/_next/static/media/Ambrosia_01.0rqphs0gazkm..jpg',
+    img: '/images/tier1/rockstar/Ambrosia_01-0rqphs0gazkm.webp',
     subLocations: ['Ambrosia Peninsula', 'Yacht Club', 'Gated Estates', 'Private Beach Clubs', 'Ambrosia Marina'],
     climate: 'Coastal subtropical — pleasant, sheltered from storms',
     vibe: 'Affluent, exclusive, white-collar crime',

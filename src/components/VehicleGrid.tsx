@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 
-const BASE = 'https://www.rockstargames.com/VI/_next/static/media'
+// Self-hosted mirror of the official Rockstar assets (credited where shown).
+// No hotlinking rockstargames.com (Google standing fix, 2026-12-29).
+const BASE = '/images/tier1/rockstar'
 
 interface Vehicle {
   name: string
@@ -19,8 +21,8 @@ const VEHICLES: Vehicle[] = [
     name: "'95 Grotti Cheetah",
     category: 'Supercar',
     edition: 'Ultimate Edition',
-    img: `${BASE}/ULTIMATE_EDITION_GROTTI_CHEETAH_01.0a.wy3s_ogjey.jpg`,
-    img2: `${BASE}/ULTIMATE_EDITION_GROTTI_CHEETAH_02.0rkrlsu_dg~ww.jpg`,
+    img: `${BASE}/ULTIMATE_EDITION_GROTTI_CHEETAH_01-0a-wy3s_ogjey.webp`,
+    img2: `${BASE}/ULTIMATE_EDITION_GROTTI_CHEETAH_02-0rkrlsu_dg-ww.webp`,
     desc: "A reimagined Italian icon — the '95 Cheetah is confirmed exclusive to Ultimate Edition owners at launch. Clean lines, top-tier performance.",
     status: 'confirmed',
   },
@@ -28,7 +30,7 @@ const VEHICLES: Vehicle[] = [
     name: "Ganado Retro Build",
     category: 'Truck / 4x4',
     edition: 'Ultimate Edition',
-    img: `${BASE}/ULTIMATE_EDITION_VAPID_GANADO_RETRO_BUILD_01.062dgvkwdynw5.jpg`,
+    img: `${BASE}/ULTIMATE_EDITION_VAPID_GANADO_RETRO_BUILD_01-062dgvkwdynw5.webp`,
     desc: "A period-correct Vapid Ganado with retro custom build. Off-road capable, built heavy. Comes with the Ultimate Edition package.",
     status: 'confirmed',
   },
@@ -36,7 +38,7 @@ const VEHICLES: Vehicle[] = [
     name: "Shitzu Squalo",
     category: 'Watercraft',
     edition: 'Ultimate Edition',
-    img: `${BASE}/ULTIMATE_EDITION_SQUALO_01.0cim7hj58ypb1.jpg`,
+    img: `${BASE}/ULTIMATE_EDITION_SQUALO_01-0cim7hj58ypb1.webp`,
     desc: "High-performance personal watercraft. Built for Leonida's coastal waters and the Keys. Ultimate Edition exclusive at launch.",
     status: 'confirmed',
   },
@@ -44,8 +46,8 @@ const VEHICLES: Vehicle[] = [
     name: "'67 Vapid Dominator Buggy",
     category: 'Off-road',
     edition: 'Ultimate Edition',
-    img: `${BASE}/ULTIMATE_EDITION_VAPID_BUGGY_01.0jxfiql~371ik.jpg`,
-    img2: `${BASE}/ULTIMATE_EDITION_VAPID_BUGGY_02.0tf15jp~61bkj.jpg`,
+    img: `${BASE}/ULTIMATE_EDITION_VAPID_BUGGY_01-0jxfiql-371ik.webp`,
+    img2: `${BASE}/ULTIMATE_EDITION_VAPID_BUGGY_02-0tf15jp-61bkj.webp`,
     desc: "A stripped Dominator converted for off-road desert running. Light, loud, fast over rough terrain. Ultimate Edition exclusive.",
     status: 'confirmed',
   },
@@ -53,8 +55,8 @@ const VEHICLES: Vehicle[] = [
     name: "Classic Car Collection",
     category: 'Various Classics',
     edition: 'Ultimate Edition',
-    img: `${BASE}/ULTIMATE_EDITION_WYMAN_CAR_COLLECTION_01.0swhrm__iu~6b.jpg`,
-    img2: `${BASE}/ULTIMATE_EDITION_WYMAN_CAR_COLLECTION_02.0_biiqjqkpg2b.jpg`,
+    img: `${BASE}/ULTIMATE_EDITION_WYMAN_CAR_COLLECTION_01-0swhrm__iu-6b.webp`,
+    img2: `${BASE}/ULTIMATE_EDITION_WYMAN_CAR_COLLECTION_02-0_biiqjqkpg2b.webp`,
     desc: "A curated collection of classic vehicles from Wyman\'s garage — handpicked for Ultimate Edition owners. Multiple models confirmed.",
     status: 'confirmed',
   },
@@ -62,8 +64,8 @@ const VEHICLES: Vehicle[] = [
     name: "'55 Vapid Stanier",
     category: 'Classic Sedan',
     edition: 'Vintage Vice City Pack',
-    img: `${BASE}/VINTAGE_VICE_CITY_PACK_VAPID_STANIER_01.004m_8d1~qngy.jpg`,
-    img2: `${BASE}/VINTAGE_VICE_CITY_PACK_VAPID_STANIER_02.0s2wun4_vzld2.jpg`,
+    img: `${BASE}/VINTAGE_VICE_CITY_PACK_VAPID_STANIER_01-004m_8d1-qngy.webp`,
+    img2: `${BASE}/VINTAGE_VICE_CITY_PACK_VAPID_STANIER_02-0s2wun4_vzld2.webp`,
     desc: "A period-authentic 1955 Vapid Stanier — the quintessential American classic, restored and ready for Vice City streets. Vintage Vice City Pack exclusive.",
     status: 'confirmed',
   },
