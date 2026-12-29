@@ -21,7 +21,7 @@ const CATEGORIES: CategoryTile[] = [
   { label: 'Map & Locations', href: '/map', img: '/images/tier1/locations/vice-city/screenshot-Vice_City_03.jpg' },
   { label: 'Guides', href: '/guides', img: '/images/tier1/locations/mount-kalaga/screenshot-Mount_Kalaga_National_Park_01.jpg' },
   { label: 'Vehicles', href: '/vehicles', img: '/images/tier1/rockstar/ULTIMATE_EDITION_VAPID_BUGGY_02-0tf15jp-61bkj.webp' },
-  { label: 'Rumors', href: '/rumors', img: '/images/tier1/locations/ambrosia/screenshot-Ambrosia_01.jpg' },
+  { label: 'Robberies', href: '/guides/gta-6-robberies-guide', img: '/images/tier1/locations/ambrosia/screenshot-Ambrosia_01.jpg' },
   { label: 'Characters', href: '/characters', img: '/images/tier1/keyart/jason-lucia-01/Jason_and_Lucia_01_landscape.jpg' },
 ]
 
