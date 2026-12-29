@@ -14,6 +14,7 @@ import { routing } from '@/i18n/routing'
 import { Link, permanentRedirect } from '@/i18n/navigation'
 import { articleAlternates, articleRobots } from '@/lib/seo'
 import { ArticleDates, jsonLdDates, effectiveModified } from '@/components/shared/ArticleDates'
+import { PrelaunchNotice } from '@/components/shared/PrelaunchNotice'
 import {
   AUTHOR_NAME as ARTICLE_AUTHOR_NAME,
   AUTHOR_URL as ARTICLE_AUTHOR_URL,
@@ -379,6 +380,8 @@ export default async function ArticlePage({
             {tTranslate('notTranslatedNotice', { language: LOCALE_NAMES[locale] ?? locale })}
           </div>
         )}
+
+        <PrelaunchNotice reason={article.noindex_reason} />
 
         {excerptText && (
           <p className="text-xl text-quiet leading-relaxed mb-6 font-medium border-l-2 border-flame/40 pl-5">

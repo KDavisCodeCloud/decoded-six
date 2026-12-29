@@ -65,10 +65,10 @@ export function NewsletterSignup({ variant = 'article' }: NewsletterSignupProps)
       }
     >
       <h3 className={`font-heading font-bold text-bright ${isSection ? 'text-2xl mb-2' : 'text-lg mb-1.5'}`}>
-        Get the GTA 6 intel first
+        New GTA 6 guides, first
       </h3>
       <p className={`text-quiet leading-relaxed ${isSection ? 'text-base mb-6' : 'text-sm mb-4'}`}>
-        Get the GTA 6 Confirmed vs Rumored master list — updated weekly.
+        One email a week with the newest guides and map updates.
       </p>
 
       {status === 'success' ? (

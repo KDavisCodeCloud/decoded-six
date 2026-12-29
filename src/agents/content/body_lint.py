@@ -157,6 +157,8 @@ def mechanical_issues(text: str) -> list[str]:
             out.append(f"missing space after comma: {ctx!r}")
     for m in re.finditer(r"(?<=\S)  +(?=\S)", body):
         out.append(f"double space: {body[max(0, m.start() - 15): m.end() + 15]!r}")
+    for m in re.finditer(r"(?<=\S) +,(?= )", body):
+        out.append(f"space before comma: {body[max(0, m.start() - 15): m.end() + 15]!r}")
     for m in re.finditer(r"\bGta (?:6|VI)\b", body):
         out.append(f"'{m.group(0)}' should be 'GTA {m.group(0)[4:]}'")
     for ui in ("🇺🇸Translate", "Translate this page", "Share this article"):
@@ -169,6 +171,7 @@ def fix_mechanical(text: str) -> str:
     """Apply the safe mechanical fixes. Never touches URLs or code spans."""
     def fix_seg(seg: str) -> str:
         seg = re.sub(r"(?<=[A-Za-z0-9\)]),(?=[A-Za-z])", ", ", seg)
+        seg = re.sub(r"(?<=\S) +,(?= )", ",", seg)        # "2026 , Bad Bunny" (stripped dash)
         seg = re.sub(r"(?<=\S)  +(?=\S)", " ", seg)
         seg = re.sub(r"\bGta (6|VI)\b", r"GTA \1", seg)
         return seg

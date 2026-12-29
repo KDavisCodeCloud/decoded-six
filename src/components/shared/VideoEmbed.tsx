@@ -28,6 +28,13 @@ export function VideoEmbed({ video }: { video: VideoEmbedData }) {
   const src = `https://www.youtube-nocookie.com/embed/${video.video_id}?autoplay=1&rel=0&start=${start}`
   const thumb = `https://i.ytimg.com/vi/${video.video_id}/hqdefault.jpg`
   const mmss = `${Math.floor(start / 60)}:${String(start % 60).padStart(2, '0')}`
+  // Credit = the channel's display name, plus its @handle when the two read
+  // differently ("Jay Dunna" is @JasonDunna) so the credit always matches
+  // what a reader sees on YouTube (2026-12-29).
+  const handle = video.channel_url?.match(/youtube\.com\/@([\w.-]+)/)?.[1]
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const credit = handle && norm(handle) !== norm(video.channel_name)
+    ? `${video.channel_name.trim()} (@${handle})` : video.channel_name.trim()
 
   return (
     <figure className="my-8" data-nosnippet>
@@ -76,10 +83,10 @@ export function VideoEmbed({ video }: { video: VideoEmbedData }) {
         Video:{' '}
         {video.channel_url ? (
           <a href={video.channel_url} target="_blank" rel="noopener noreferrer" className="text-flame hover:underline">
-            {video.channel_name}
+            {credit}
           </a>
         ) : (
-          video.channel_name
+          credit
         )}{' '}
         on YouTube
       </figcaption>
