@@ -2,7 +2,6 @@
 
 import { Link } from '@/i18n/navigation'
 import { motion, type Variants } from 'framer-motion'
-import { Countdown } from '@/components/Countdown'
 
 const container: Variants = {
   hidden: {},
@@ -17,7 +16,7 @@ const item: Variants = {
 const shadow = '0 2px 24px rgba(0,0,0,0.9), 0 1px 4px rgba(0,0,0,0.8)'
 const subtleShadow = '0 1px 12px rgba(0,0,0,0.8)'
 
-export function HeroContent({ launchDate }: { launchDate: string }) {
+export function HeroContent() {
   return (
     <motion.div className="max-w-xl" variants={container} initial="hidden" animate="show">
       {/* Eyebrow */}
@@ -26,7 +25,7 @@ export function HeroContent({ launchDate }: { launchDate: string }) {
         className="font-ibm text-[11px] font-bold uppercase tracking-[0.12em] mb-5"
         style={{ color: '#ec1272', textShadow: subtleShadow }}
       >
-        Countdown to Vice City
+        GTA 6 guides &amp; the live Leonida map
       </motion.p>
 
       {/* H1 */}
@@ -35,7 +34,7 @@ export function HeroContent({ launchDate }: { launchDate: string }) {
         className="font-heading font-black leading-[0.93] tracking-[-0.02em]"
         style={{ fontSize: 'clamp(60px, 8vw, 84px)', textShadow: shadow }}
       >
-        <span className="block text-bright">GTA VI</span>
+        <span className="block text-bright">GTA VI</span>{' '}
         <span
           className="block gradient-text"
           style={{
@@ -53,13 +52,8 @@ export function HeroContent({ launchDate }: { launchDate: string }) {
         className="text-[rgba(255,255,255,0.85)] text-[15px] leading-relaxed max-w-md mt-6"
         style={{ textShadow: subtleShadow }}
       >
-        Confirmed locations, vehicle stats, heist intel, and every rumor worth tracking — updated daily.
+        Step-by-step guides, collectible and robbery locations, and an interactive map of Leonida for players working through the game.
       </motion.p>
-
-      {/* Countdown */}
-      <motion.div variants={item} className="mt-8">
-        <Countdown targetDate={launchDate} />
-      </motion.div>
 
       {/* CTAs */}
       <motion.div variants={item} className="mt-8 flex items-center gap-3 flex-wrap">
@@ -68,7 +62,7 @@ export function HeroContent({ launchDate }: { launchDate: string }) {
           className="px-5 py-2.5 rounded-lg text-sm font-bold text-white"
           style={{ background: 'linear-gradient(90deg, #ec1272, #7c3aed)' }}
         >
-          Everything Confirmed
+          Complete Guide
         </Link>
         <Link
           href="/map"
@@ -78,11 +72,11 @@ export function HeroContent({ launchDate }: { launchDate: string }) {
           Explore the Map
         </Link>
         <Link
-          href="/rumors"
+          href="/guides"
           className="px-5 py-2.5 rounded-lg text-sm font-bold text-bright border border-white/40 hover:border-white/70 transition-colors backdrop-blur-sm"
           style={{ background: 'rgba(255,255,255,0.08)' }}
         >
-          Latest Rumors
+          All Guides
         </Link>
       </motion.div>
     </motion.div>

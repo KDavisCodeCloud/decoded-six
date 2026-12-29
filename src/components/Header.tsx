@@ -17,7 +17,6 @@ export function Header() {
     { label: t('guides'), href: '/guides' },
     { label: t('vehicles'), href: '/vehicles' },
     { label: t('characters'), href: '/characters' },
-    { label: t('rumors'), href: '/rumors' },
   ]
 
   return (

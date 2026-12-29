@@ -87,7 +87,8 @@ async def publish_article(
     _: None = Depends(require_api_key),
 ) -> PublishResponse:
     """
-    Called by dashboard HITL approval. Sets status=published and published_at=now().
+    Called by dashboard HITL approval. Books a release-queue slot (status=scheduled);
+    published_at is set by the release job when the slot comes up.
     Only articles with status='pending_review' or 'needs_revision' can be published.
     """
     try:
@@ -109,18 +110,22 @@ async def publish_article(
                 detail=f"Cannot publish article with status '{current_status}'",
             )
 
-        now = datetime.now(timezone.utc).isoformat()
+        # 2026-12-29: no direct publish. Approval books a release-queue slot
+        # (max 5 first publishes/day); /api/release-queue/run does the go-live.
+        from src.agents.ops.release_queue import next_slot
+        slot = next_slot(sb).isoformat()
         sb.table("articles").update({
-            "status": "published",
-            "published_at": now,
+            "status": "scheduled",
+            "scheduled_publish_at": slot,
         }).eq("id", article_id).execute()
+        now = slot
 
         # Audit log
         sb.table("audit_log").insert({
             "agent_id": "dsx-ca1-publish",
-            "action": "article_published",
+            "action": "article_approved_scheduled",
             "article_id": article_id,
-            "result": "success",
+            "result": f"success scheduled_publish_at={slot}",
         }).execute()
 
         # Fire the n8n distribution webhook — non-blocking, never fails the

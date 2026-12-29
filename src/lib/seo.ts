@@ -69,23 +69,50 @@ export function articleAlternates(path: string, locale: string) {
   const englishUrl = `${siteUrl}${path}`
   const isEnglish = locale === routing.defaultLocale
 
-  return {
-    canonical: isEnglish ? englishUrl : `${siteUrl}${localizedPath(path, locale)}`,
-    languages: {
-      [locale]: `${siteUrl}${localizedPath(path, locale)}`,
-      'x-default': englishUrl,
-    },
+  // 2026-12-29: a noindexed locale page no longer declares hreflang at all.
+  // hreflang to (or from) a noindex page sends Google two conflicting
+  // signals; the English page lists only itself + x-default.
+  if (!isEnglish) {
+    return { canonical: `${siteUrl}${localizedPath(path, locale)}` }
   }
+  return {
+    canonical: englishUrl,
+    languages: { [locale]: englishUrl, 'x-default': englishUrl },
+  }
+}
+
+// Body word floors, mirrored from WORD_COUNT_FLOORS in
+// src/agents/content/content_agent.py (body only -- FAQs never count; the
+// stored articles.word_count comes from _body_word_count()). A published
+// article under its floor stays live but noindex until it is expanded.
+export const WORD_COUNT_FLOORS: Record<string, number> = {
+  guide: 1200, guide_hub: 1800, news: 800, feature: 1200, evergreen: 1500,
+  conversion: 1200, exclusive: 2000, deep_dive: 1200, breaking_news: 400,
+}
+
+export interface IndexableArticle {
+  noindex?: boolean | null
+  word_count?: number | null
+  article_type?: string | null
+}
+
+export function articleNoindexReason(article: IndexableArticle): string | null {
+  if (article.noindex) return 'flagged noindex'
+  const floor = WORD_COUNT_FLOORS[article.article_type ?? 'news'] ?? 800
+  if (article.word_count != null && article.word_count < floor) {
+    return `under word floor (${article.word_count}/${floor})`
+  }
+  return null
 }
 
 // Robots directive for an article page. Non-English stays crawlable and
 // link-following (so internal links still pass through it) but out of the
-// index. English is left undefined so it inherits the site-wide
-// `index: true, follow: true` from the root layout.
-export function articleRobots(locale: string) {
-  return locale === routing.defaultLocale
-    ? undefined
-    : { index: false, follow: true }
+// index. English inherits the site-wide index/follow unless the article is
+// flagged noindex (pre-launch archive) or is under its body word floor.
+export function articleRobots(locale: string, article?: IndexableArticle) {
+  if (locale !== routing.defaultLocale) return { index: false, follow: true }
+  if (article && articleNoindexReason(article)) return { index: false, follow: true }
+  return undefined
 }
 
 // For routes whose body content is hardcoded English regardless of locale

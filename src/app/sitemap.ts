@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { supabase } from '@/lib/supabase'
 import { routing } from '@/i18n/routing'
-import { localizedPath } from '@/lib/seo'
+import { localizedPath, articleNoindexReason } from '@/lib/seo'
+import { effectiveModified } from '@/components/shared/ArticleDates'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.thedecodedsix.com'
 
@@ -26,7 +27,6 @@ const EN_ONLY_ROUTES: { route: string; priority: number }[] = [
   { route: '/map', priority: 0.6 },
   { route: '/characters', priority: 0.6 },
   { route: '/guides', priority: 0.6 },
-  { route: '/rumors', priority: 0.6 },
   { route: '/subscribe', priority: 0.6 },
 ]
 
@@ -49,9 +49,11 @@ function localizedUrl(route: string, locale: string): string {
 export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // No lastModified on static routes: stamping them with "now" on every
+  // request told Google every page changed constantly (2026-12-29). /rumors
+  // is out -- it is a noindexed pre-launch archive.
   const enOnlyRoutes: MetadataRoute.Sitemap = EN_ONLY_ROUTES.map(({ route, priority }) => ({
     url: `${siteUrl}${route === '/' ? '' : route}`,
-    lastModified: new Date(),
     changeFrequency: 'weekly' as const,
     priority,
   }))
@@ -63,9 +65,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const { data } = await supabase
     .from('articles')
-    .select('id, slug, category, published_at, date_modified')
+    .select('id, slug, category, published_at, date_modified, noindex, word_count, article_type')
     .eq('status', 'published')
-  const articles = (data as { id: string; slug: string; category: string; published_at: string; date_modified: string | null }[] | null) ?? []
+  type Row = { id: string; slug: string; category: string; published_at: string; date_modified: string | null;
+               noindex: boolean | null; word_count: number | null; article_type: string | null }
+  // Noindexed articles (pre-launch archive, under their word floor) are not
+  // advertised -- a sitemap URL that answers noindex is a mixed signal.
+  const articles = ((data as Row[] | null) ?? []).filter(a => !articleNoindexReason(a))
 
   // ENGLISH ONLY (2026-10-15). This previously listed one URL per completed
   // translation, which put 504 machine-translated article URLs in the sitemap
@@ -90,7 +96,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${siteUrl}${route}`,
       // date_modified moves only on real content edits (screenshot drop-ins,
       // guide updates) -- see 042_launch_guides.sql.
-      lastModified: new Date(article.date_modified ?? article.published_at),
+      lastModified: new Date(effectiveModified(article.published_at, article.date_modified) ?? article.published_at),
       changeFrequency: 'weekly' as const,
       priority: 0.6,
     }

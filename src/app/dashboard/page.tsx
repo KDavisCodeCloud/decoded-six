@@ -7,6 +7,7 @@ import { soundManager, SoundEvents } from '@/lib/sounds'
 import { UTILITY_PAGE_SLUGS } from '@/lib/article-utils'
 import { MapPipelineCard } from '@/components/dashboard/MapPipelineCard'
 import { VercelUsageCard } from '@/components/dashboard/VercelUsageCard'
+import { ReleaseQueuePanel } from '@/components/dashboard/ReleaseQueuePanel'
 
 interface Stats {
   published: number
@@ -167,6 +168,10 @@ export default function DashboardOverview() {
               </button>
             </a>
           </div>
+        </div>
+
+        <div className="mb-5">
+          <ReleaseQueuePanel compact />
         </div>
 
         <MapPipelineCard />

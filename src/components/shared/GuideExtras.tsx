@@ -78,7 +78,7 @@ export function OnTheMap({ pins, prefix }: { pins: PinRow[]; prefix: string }) {
       <h2 className="mb-2 font-heading text-xl font-bold text-bright">On the map</h2>
       {pins.length > 0 ? (
         <>
-          <p className="mb-3 text-sm text-quiet">Every spot in this guide is pinned on the DecodedSix interactive map of Leonida.</p>
+          <p className="mb-3 text-sm text-quiet">Spots from this guide that are pinned on the DecodedSix interactive map of Leonida:</p>
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {pins.map(p => (
               <li key={p.id}>
@@ -103,17 +103,45 @@ export function OnTheMap({ pins, prefix }: { pins: PinRow[]; prefix: string }) {
   )
 }
 
+// Display name for a source. Never a bare host like "youtube.com": a YouTube
+// source shows its channel (from the outlet label or the @handle in the URL),
+// anything else falls back to the host without "www.".
+export function sourceLabel(s: { url: string; outlet?: string }): string {
+  const outlet = (s.outlet ?? '').trim()
+  let host = ''
+  try { host = new URL(s.url).hostname.replace(/^www\./, '') } catch { /* keep '' */ }
+  const isYouTube = /(^|\.)youtube\.com$|^youtu\.be$/.test(host)
+  if (outlet && !(isYouTube && /^youtube(\.com)?$/i.test(outlet))) return outlet
+  if (isYouTube) {
+    const handle = s.url.match(/youtube\.com\/@([\w.-]+)/)?.[1]
+    return handle ? `YouTube: @${handle}` : 'YouTube video'
+  }
+  return host || s.url
+}
+
+// Sources (2026-12-29): a neutral heading and the list -- no "checked against
+// at least two of these" line (the body flagged single-source claims, so the
+// sentence contradicted the page). Deduplicated by URL and by label.
 export function SourcesList({ sources }: { sources: NonNullable<Article['sources']> }) {
-  if (!sources.length) return null
+  const seenUrl = new Set<string>()
+  const seenLabel = new Set<string>()
+  const list = sources.filter(s => {
+    if (!s?.url) return false
+    const u = s.url.replace(/[#?].*$/, '').replace(/\/$/, '')
+    const label = sourceLabel(s).toLowerCase()
+    if (seenUrl.has(u) || seenLabel.has(label)) return false
+    seenUrl.add(u); seenLabel.add(label)
+    return true
+  })
+  if (!list.length) return null
   return (
     <section className="mt-10 border-t border-white/[0.06] pt-6">
       <h2 className="mb-3 font-heading text-lg font-bold text-bright">Sources</h2>
-      <p className="mb-3 text-xs text-whisper">Every location, unlock and payout above was checked against at least two of these.</p>
       <ul className="space-y-1.5 text-sm">
-        {sources.map(s => (
+        {list.map(s => (
           <li key={s.url} className="text-quiet">
             <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-flame hover:underline">
-              {s.outlet || new URL(s.url).hostname.replace(/^www\./, '')}
+              {sourceLabel(s)}
             </a>
           </li>
         ))}

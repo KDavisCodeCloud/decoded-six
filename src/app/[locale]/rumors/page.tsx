@@ -11,20 +11,15 @@ import type { Rumor } from '@/lib/types'
 // more exposed to going stale than /news or /guides were.
 export const dynamic = 'force-dynamic'
 
-export async function generateMetadata({
-  searchParams,
-}: {
-  searchParams: Promise<{ status?: string }>
-}): Promise<Metadata> {
-  const { status } = await searchParams
+// Pre-launch archive (2026-12-29). GTA 6 launched 2026-11-19; this tracker
+// is kept live for anyone following old links, out of the main nav, and out
+// of Google's index -- a rumor mill reads as stale on a post-launch site.
+export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: 'GTA 6 Rumors',
-    description: 'Unconfirmed GTA 6 leaks, insider reports, and speculation — tracked and verified as Rockstar confirms details.',
+    title: 'GTA 6 Rumors (Pre-Launch Archive)',
+    description: 'Archive of GTA 6 leaks and rumors tracked before the November 19, 2026 launch, each marked confirmed, unconfirmed or debunked.',
     alternates: unlocalizedAlternates('/rumors'),
-    // Status filter views (?status=X) canonicalize to bare /rumors above --
-    // explicit noindex removes the ambiguity that let Google's duplicate-
-    // content detection pick its own canonical instead of respecting it.
-    ...(status ? { robots: { index: false, follow: true } } : {}),
+    robots: { index: false, follow: true },
   }
 }
 
@@ -90,14 +85,15 @@ export default async function RumorsPage({
       >
         <div className="container py-12">
           <p className="font-ibm text-[11px] font-bold uppercase tracking-[0.12em] mb-3" style={{ color: '#f0975a' }}>
-            Rumor Tracker
+            Pre-launch archive
           </p>
           <h1 className="font-heading font-black text-bright leading-tight mb-3"
               style={{ fontSize: 'clamp(32px, 5vw, 56px)' }}>
-            Rumor Mill
+            GTA 6 Rumors: Pre-Launch Archive
           </h1>
           <p className="text-quiet text-[15px] max-w-xl">
-            Leaks, insider reports, and speculation tracked in real time. Every entry gets flipped to confirmed or debunked the moment Rockstar speaks — never presented as fact until then.
+            This is an archive. These leaks and rumors were tracked before GTA 6 launched on November 19, 2026, and it is no longer updated. For how things actually work in the game, see the{' '}
+            <a href="/guides" className="text-flame hover:underline">GTA 6 guides</a>.
           </p>
         </div>
       </div>

@@ -30,7 +30,7 @@ export function VideoEmbed({ video }: { video: VideoEmbedData }) {
   const mmss = `${Math.floor(start / 60)}:${String(start % 60).padStart(2, '0')}`
 
   return (
-    <figure className="my-8">
+    <figure className="my-8" data-nosnippet>
       <div className="relative w-full overflow-hidden rounded-lg bg-black" style={{ aspectRatio: '16 / 9' }}>
         {playing ? (
           <iframe
@@ -51,7 +51,7 @@ export function VideoEmbed({ video }: { video: VideoEmbedData }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={thumb}
-              alt=""
+              alt={`Video thumbnail: ${label}`}
               width={480}
               height={360}
               loading="lazy"

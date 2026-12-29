@@ -14,7 +14,11 @@ src/agents/map/scheduler.py, so two Railway instances never double-run).
                  discovery headlines) queue an update-agent revision for every
                  patch_sensitive article, inside 24 h (2026-12-02).
 
-VERCEL_USAGE_DISABLED=1 / ROCKSTAR_MAP_WATCH_DISABLED=1 / GUIDE_VIDEO_HEALTH_DISABLED=1 / PATCH_WATCH_DISABLED=1
+  release queue  every tick (5 min) -> publishes the next due 'scheduled' article
+                 via /api/release-queue/run, max 5 first publishes a day (2026-12-29).
+
+VERCEL_USAGE_DISABLED=1 / ROCKSTAR_MAP_WATCH_DISABLED=1 / GUIDE_VIDEO_HEALTH_DISABLED=1 / PATCH_WATCH_DISABLED=1 /
+RELEASE_QUEUE_DISABLED=1
 turn them off for an instance.
 """
 
@@ -40,7 +44,8 @@ TICK_SECONDS = 300
 def tick(sb: Any, check: Optional[Callable[..., dict]] = None,
          map_watch: Optional[Callable[[Any], dict]] = None,
          video_health: Optional[Callable[[Any], dict]] = None,
-         patch_watch: Optional[Callable[[Any], dict]] = None) -> dict:
+         patch_watch: Optional[Callable[[Any], dict]] = None,
+         release: Optional[Callable[[Any], dict]] = None) -> dict:
     now = _now()
     ran: dict = {}
     if os.environ.get("VERCEL_USAGE_DISABLED") != "1":
@@ -75,6 +80,15 @@ def tick(sb: Any, check: Optional[Callable[..., dict]] = None,
                 ran["patch_watch"] = patch_watch(sb)
             except Exception as exc:   # already in audit_log
                 ran["patch_watch"] = {"error": str(exc)}
+    if os.environ.get("RELEASE_QUEUE_DISABLED") != "1":
+        # Every tick, no claim: the route publishes at most one article per
+        # call and its status-guarded UPDATE makes a double call harmless.
+        if release is None:
+            from src.agents.ops.release_queue import tick as release
+        try:
+            ran["release_queue"] = release(sb)
+        except Exception as exc:   # already in audit_log
+            ran["release_queue"] = {"error": str(exc)}
     return ran
 
 

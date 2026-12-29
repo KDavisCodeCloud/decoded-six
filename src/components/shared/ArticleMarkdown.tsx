@@ -147,13 +147,16 @@ const components: Components = {
   // Images render as figure with figcaption — alt text becomes the caption
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   img(props: any) {
-    const { src, alt } = props
+    const { src } = props
     if (!src) return null
+    // Never ship an empty alt (2026-12-29): fall back to the file name
+    // ("screenshot-Vice_City_02.jpg" -> "Vice City 02 screenshot, GTA 6").
+    const alt = (props.alt && String(props.alt).trim()) || altFromSrc(String(src))
     return (
       <figure className="my-8">
         <img
           src={src}
-          alt={alt ?? ''}
+          alt={alt}
           // object-contain, not object-cover -- cover fills the box and
           // crops whatever overflows it. That's fine for wide editorial
           // screenshots (roughly matching this box's aspect ratio
@@ -209,6 +212,12 @@ function Markdown({ text }: { text: string }) {
       {text}
     </ReactMarkdown>
   )
+}
+
+function altFromSrc(src: string): string {
+  const file = decodeURIComponent(src.split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, '')
+  const words = file.replace(/^(screenshot|image|img)[-_]/i, '').replace(/[-_]+/g, ' ').trim()
+  return words ? `${words} screenshot, GTA 6` : 'GTA 6 screenshot'
 }
 
 export function ArticleMarkdown({ content, stripFaq = true, className, videos, screenshots, showPlaceholders }: ArticleMarkdownProps) {

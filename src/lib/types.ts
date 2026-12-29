@@ -22,7 +22,7 @@ export interface Article {
   published_at: string
   created_at: string
   agent_generated: boolean
-  status: 'draft' | 'published' | 'archived' | 'pending_review' | 'needs_revision'
+  status: 'draft' | 'published' | 'archived' | 'pending_review' | 'needs_revision' | 'revision_in_progress' | 'scheduled'
   ai_detect_score: number | null
   // Agent-generated fields (005_articles_agent_fields.sql)
   article_type: 'news' | 'evergreen' | 'conversion' | 'feature' | 'exclusive' | 'deep_dive' | 'breaking_news' | 'guide' | 'guide_hub' | null
@@ -56,6 +56,27 @@ export interface Article {
   hub_slug?: string | null
   guide_group?: string | null
   date_modified?: string | null
+  // Google standing fix (046_google_standing_fix.sql)
+  first_published_at?: string | null
+  scheduled_publish_at?: string | null
+  noindex?: boolean
+  noindex_reason?: string | null
+}
+
+export interface ArticleRevision {
+  id: string
+  article_id: string
+  kind: 'rewrite' | 'update' | 'prelaunch_rewrite'
+  reason: string
+  title: string | null
+  excerpt: string | null
+  content: string
+  faq_pairs: FaqPair[] | null
+  word_count: number | null
+  lint_before: Record<string, number>
+  lint_after: Record<string, number>
+  status: 'pending' | 'approved' | 'rejected' | 'superseded'
+  created_at: string
 }
 
 export interface Rumor {

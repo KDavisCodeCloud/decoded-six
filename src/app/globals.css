@@ -12,7 +12,7 @@
 
 @keyframes ticker-scroll {
   from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
+  to   { transform: translateX(-100%); }
 }
 
 @layer components {
@@ -43,10 +43,17 @@
     background: linear-gradient(90deg, #ec1272, #7c3aed, #2fc4e8);
   }
 
+  /* One copy of the items (no duplicated markup for crawlers): the
+     padding-left:100% start lets a single track scroll in from the right. */
   .ticker-track {
     display: inline-flex;
     white-space: nowrap;
-    animation: ticker-scroll 22s linear infinite;
+    padding-left: 100%;
+    animation: ticker-scroll 45s linear infinite;
+  }
+  .ticker-track:hover { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { animation: none; padding-left: 0; }
   }
 
   .glow-panel {

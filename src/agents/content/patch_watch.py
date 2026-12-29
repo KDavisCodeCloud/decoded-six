@@ -17,8 +17,9 @@ Spellings are folded to one canonical version ('01.003.000', '1.0.3.0' and
 For each version not in game_patches yet: record it, then for every
 patch_sensitive article (published / pending_review / needs_revision) whose
 patch_checked_version differs, call run_update_agent with the patch
-headlines as the fact brief. run_update_agent drops a published article to
-needs_revision -- it re-enters HITL and nothing goes live without approval.
+headlines as the fact brief. For a published article run_update_agent stages
+the update in article_revisions (the live page stays up); nothing changes on
+the site until Kelvin approves the revision in HITL.
 Mission Control gets a map_alerts row (kind 'patch_sensitive_review') per
 article+version, telling Kelvin to retest and retitle ("Patched in X") if
 the glitch is gone. Audit log on every run, win or lose.

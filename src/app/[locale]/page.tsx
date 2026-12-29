@@ -12,26 +12,37 @@ import type { Article } from '@/lib/types'
 
 export const revalidate = 60
 
-const COVER_ART =
-  'https://www.rockstargames.com/VI/_next/static/media/Official_Cover_Art_landscape.12.uu2irr.2_a.jpg'
+// Self-hosted (Tier 1 official art, credited on the hero) -- no hotlinking
+// rockstargames.com (Google standing fix, 2026-12-29).
+const COVER_ART = '/images/tier1/keyart/official-cover-art/Official_Cover_Art_landscape-1920.webp'
 
+const PUBLIC_PIN_STATUSES = ['published', 'community_reported', 'verified']
 
-const TICKER_ITEMS = [
-  'PC LAUNCH WINDOW',
-  'CONFIRMED LOCATIONS',
-  'VEHICLE DATABASE',
-  'WEEKLY EVENTS',
-  'HEIST PAYOUTS',
-  'RUMOR MILL',
-  'MAP SIZE REVEALED',
-  'JASON & LUCIA LORE',
-]
+interface TickerItem { label: string; href: string }
+
+// Post-launch ticker: the newest guides plus this week's map activity. Was a
+// hardcoded pre-launch list ('PC LAUNCH WINDOW', 'RUMOR MILL', 'MAP SIZE
+// REVEALED') rendered twice in the markup.
+async function getTicker(): Promise<TickerItem[]> {
+  const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString()
+  const [{ data: guides }, { count }] = await Promise.all([
+    supabase.from('articles').select('slug, title').eq('status', 'published').eq('category', 'guide')
+      .eq('noindex', false).order('published_at', { ascending: false }).limit(6),
+    supabase.from('map_markers').select('id', { count: 'exact', head: true })
+      .in('status', PUBLIC_PIN_STATUSES).gte('created_at', weekAgo),
+  ])
+  const items: TickerItem[] = ((guides as { slug: string; title: string }[] | null) ?? [])
+    .map(g => ({ label: g.title, href: `/guides/${g.slug}` }))
+  if (count) items.splice(Math.min(2, items.length), 0, { label: `Map: ${count} new pins this week`, href: '/map' })
+  return items
+}
 
 async function getLatest(): Promise<Article[]> {
   const { data } = await supabase
     .from('articles')
     .select('*')
     .eq('status', 'published')
+    .eq('noindex', false)
     .order('published_at', { ascending: false })
     .limit(20)
   const rows = (data as Article[]) ?? []
@@ -43,10 +54,9 @@ async function getLatest(): Promise<Article[]> {
 }
 
 export default async function HomePage() {
-  const articles = await getLatest()
+  const [articles, ticker] = await Promise.all([getLatest(), getTicker()])
   const [featured, ...rest] = articles
-
-  const launchDate = process.env.NEXT_PUBLIC_LAUNCH_DATE || '2026-11-19'
+  const latestGuides = articles.filter(a => a.category === 'guide').slice(0, 4)
 
   return (
     <>
@@ -81,7 +91,7 @@ export default async function HomePage() {
         {/* Content */}
         <div className="container relative z-10 min-h-[88vh] flex items-center">
           <div className="w-full md:w-[55%] py-20">
-            <HeroContent launchDate={launchDate} />
+            <HeroContent />
           </div>
         </div>
       </section>
@@ -92,21 +102,18 @@ export default async function HomePage() {
         style={{ background: '#0a0a0a', borderColor: 'rgba(255,255,255,0.08)' }}
       >
         <div className="ticker-track">
-          {[0, 1].map(copy => (
-            <span key={copy} className="inline-flex items-center">
-              <span className="font-ibm text-[11px] font-bold tracking-widest px-6" style={{ color: '#ec1272' }}>
-                INTEL
-              </span>
-              {TICKER_ITEMS.map((item, j) => (
-                <span
-                  key={j}
-                  className="font-ibm text-[11px] font-semibold tracking-wider pr-6"
-                  style={{ color: 'rgba(255,255,255,0.35)' }}
-                >
-                  · {item}
-                </span>
-              ))}
-            </span>
+          <span className="font-ibm text-[11px] font-bold tracking-widest px-6" style={{ color: '#ec1272' }}>
+            LATEST
+          </span>
+          {ticker.map(item => (
+            <a
+              key={item.href + item.label}
+              href={item.href}
+              className="font-ibm text-[11px] font-semibold tracking-wider pr-6 hover:text-white transition-colors"
+              style={{ color: 'rgba(255,255,255,0.5)' }}
+            >
+              · {item.label}
+            </a>
           ))}
         </div>
       </div>
@@ -118,7 +125,7 @@ export default async function HomePage() {
           <h2 className="font-heading font-extrabold text-[13px] uppercase tracking-[0.1em] text-bright">
             Explore Leonida
           </h2>
-          <span className="text-whisper text-[11px] font-ibm">6 confirmed regions</span>
+          <span className="text-whisper text-[11px] font-ibm">6 regions</span>
         </div>
 
         <RegionGrid />
@@ -148,7 +155,7 @@ export default async function HomePage() {
                   <div className="flex items-center gap-3">
                     <div className="w-[3px] h-5 rounded-full" style={{ background: '#2fc4e8' }} />
                     <h2 className="font-heading font-extrabold text-[13px] uppercase tracking-[0.1em] text-bright">
-                      Latest News
+                      Latest
                     </h2>
                   </div>
                   <a
@@ -173,31 +180,32 @@ export default async function HomePage() {
             )}
           </div>
 
-          {/* Right: Rumor Mill + Map */}
+          {/* Right: Guides + Map */}
           <div className="space-y-10">
             <section>
               <div className="flex items-center gap-3 mb-5">
-                <div className="w-[3px] h-5 rounded-full" style={{ background: '#7c3aed' }} />
+                <div className="w-[3px] h-5 rounded-full" style={{ background: '#f5a623' }} />
                 <h2 className="font-heading font-extrabold text-[13px] uppercase tracking-[0.1em] text-bright">
-                  Rumor Mill
+                  New Guides
                 </h2>
               </div>
-
-              <a
-                href="/rumors"
-                className="flex items-center justify-between rounded-xl p-5 border hover:border-white/20 transition-colors"
+              <ul
+                className="rounded-xl border divide-y"
                 style={{ background: '#0d0d0d', borderColor: 'rgba(255,255,255,0.08)' }}
               >
-                <div>
-                  <p className="font-heading font-bold text-bright text-[15px] mb-1">Every leak, tracked</p>
-                  <p className="text-[13px]" style={{ color: 'rgba(255,255,255,0.45)' }}>
-                    Unconfirmed, confirmed, and debunked — updated as Rockstar talks.
-                  </p>
-                </div>
-                <span className="font-ibm text-[11px] font-bold tracking-wider shrink-0 ml-3" style={{ color: '#f0975a' }}>
-                  Latest rumors →
-                </span>
-              </a>
+                {latestGuides.map(g => (
+                  <li key={g.id} style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+                    <a href={`/guides/${g.slug}`} className="block px-5 py-3.5 hover:bg-white/[0.03] transition-colors">
+                      <span className="font-heading font-bold text-bright text-[14px] leading-snug">{g.title}</span>
+                    </a>
+                  </li>
+                ))}
+                <li style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+                  <a href="/guides" className="block px-5 py-3 font-ibm text-[11px] font-bold tracking-wider" style={{ color: '#f5a623' }}>
+                    ALL GUIDES →
+                  </a>
+                </li>
+              </ul>
             </section>
 
             <section>

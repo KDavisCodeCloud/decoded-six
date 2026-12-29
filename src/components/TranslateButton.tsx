@@ -44,7 +44,8 @@ export function TranslateButton() {
   const current = LOCALE_META[locale]
 
   return (
-    <div className="relative" ref={ref}>
+    // UI chrome, not content: keep "Translate" and the language list out of snippets.
+    <div className="relative" ref={ref} data-nosnippet>
       <button
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"

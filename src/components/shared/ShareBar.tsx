@@ -76,8 +76,10 @@ export function ShareBar({ url, title, image }: ShareBarProps) {
   }
 
   return (
-    <div className="relative flex items-center gap-2 flex-wrap" style={{ minHeight: 44 }}>
-      <span className="text-xs font-ibm uppercase tracking-wide mr-1" style={{ color: 'rgba(255,255,255,0.45)' }}>
+    // data-nosnippet + aria-hidden label: "Share" is UI chrome, not article
+    // text -- it was showing up in the page text Google reads (2026-12-29).
+    <div className="relative flex items-center gap-2 flex-wrap" style={{ minHeight: 44 }} data-nosnippet>
+      <span aria-hidden="true" className="text-xs font-ibm uppercase tracking-wide mr-1" style={{ color: 'rgba(255,255,255,0.45)' }}>
         Share
       </span>
 

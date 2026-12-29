@@ -13,6 +13,7 @@ import { getArticleFallbackImage, articleTags } from '@/lib/article-utils'
 import { routing } from '@/i18n/routing'
 import { Link, permanentRedirect } from '@/i18n/navigation'
 import { articleAlternates, articleRobots } from '@/lib/seo'
+import { ArticleDates, jsonLdDates, effectiveModified } from '@/components/shared/ArticleDates'
 import {
   AUTHOR_NAME as ARTICLE_AUTHOR_NAME,
   AUTHOR_URL as ARTICLE_AUTHOR_URL,
@@ -90,16 +91,34 @@ async function getTranslation(articleId: string, locale: string): Promise<Transl
   return (data as Translation | null) ?? null
 }
 
-async function getRelated(category: string, excludeId: string): Promise<Article[]> {
-  const { data } = await supabase
-    .from('articles')
-    .select('*')
-    .eq('status', 'published')
-    .eq('category', category)
-    .neq('id', excludeId)
-    .order('published_at', { ascending: false })
-    .limit(3)
-  return (data as Article[]) ?? []
+// Related (2026-12-29): siblings from the same guide series first, then the
+// rest of the guides, never noindexed pages. Was simply the 3 newest guides
+// site-wide, so every guide's Related strip showed the latest batch (the
+// "everything is dated Dec 13" look).
+async function getRelated(article: Article): Promise<Article[]> {
+  const base = () => supabase.from('articles').select('*').eq('status', 'published')
+    .eq('category', article.category).eq('noindex', false).neq('id', article.id)
+  const picked: Article[] = []
+  if (article.guide_group) {
+    const { data } = await base().eq('guide_group', article.guide_group)
+      .order('published_at', { ascending: true }).limit(3)
+    picked.push(...((data as Article[]) ?? []))
+  }
+  if (picked.length < 3) {
+    const { data } = await base().order('published_at', { ascending: false }).limit(12)
+    const pool = ((data as Article[]) ?? []).filter(a => !picked.some(p => p.id === a.id))
+    // Stable per page, but not the same 3 on every page.
+    const offset = [...article.slug].reduce((n, c) => n + c.charCodeAt(0), 0) % Math.max(1, pool.length)
+    picked.push(...[...pool.slice(offset), ...pool.slice(0, offset)].slice(0, 3 - picked.length))
+  }
+  return picked
+}
+
+// An article that moved from /guides to /news (category changed) 301s there.
+async function getMovedToNews(slug: string): Promise<boolean> {
+  const { data } = await supabase.from('articles').select('id').eq('slug', slug)
+    .eq('status', 'published').neq('category', 'guide').maybeSingle()
+  return !!data
 }
 
 export async function generateMetadata({
@@ -133,7 +152,7 @@ export async function generateMetadata({
     description,
     alternates: articleAlternates(`/guides/${slug}`, locale),
     // English only in the index -- see articleRobots in lib/seo.ts.
-    robots: articleRobots(locale),
+    robots: articleRobots(locale, article),
     openGraph: {
       title,
       description,
@@ -141,7 +160,7 @@ export async function generateMetadata({
       url: `${siteUrl}${canonicalPath}`,
       siteName: 'Decoded Six',
       publishedTime: article.published_at,
-      modifiedTime: article.date_modified ?? article.published_at,
+      modifiedTime: effectiveModified(article.published_at, article.date_modified) ?? article.published_at,
       authors: [ARTICLE_AUTHOR_NAME],
       section: article.category,
       images: [{ url: ogImage, width: 1200, height: 630 }],
@@ -154,12 +173,6 @@ export async function generateMetadata({
       images: [ogImage],
     },
   }
-}
-
-function fmtLong(iso: string, locale: string) {
-  return new Date(iso).toLocaleDateString(locale, {
-    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
-  })
 }
 
 const CAT_CLASS: Record<string, string> = {
@@ -179,6 +192,7 @@ export default async function GuidePage({
   if (!article) {
     const redirectTarget = await getRedirectTarget(slug)
     if (redirectTarget) permanentRedirect({ href: `/guides/${redirectTarget}`, locale })
+    if (await getMovedToNews(slug)) permanentRedirect({ href: `/news/${slug}`, locale })
     notFound()
   }
 
@@ -196,7 +210,7 @@ export default async function GuidePage({
   const t = await getTranslations({ locale, namespace: 'article' })
   const tTranslate = await getTranslations({ locale, namespace: 'translate' })
 
-  const related = await getRelated(article.category, article.id)
+  const related = await getRelated(article)
 
   const heroImage = getArticleFallbackImage(
     articleTags({ category: article.category, article_type: article.article_type, title: article.title }),
@@ -212,7 +226,6 @@ export default async function GuidePage({
   const canonicalUrl = `${siteUrl}${prefix}/guides/${slug}`
 
   const isLaunchGuide = article.article_type === 'guide' || article.article_type === 'guide_hub'
-  const dateModified = article.date_modified ?? article.published_at
   const [series, pins] = isLaunchGuide
     ? await Promise.all([getGuideSeries(article.guide_group), getLinkedPins(article.id)])
     : [[], []]
@@ -225,8 +238,7 @@ export default async function GuidePage({
     headline: title,
     description: excerptText ?? undefined,
     image: [ogImage, ...filledShots.slice(0, 3).map(s => absoluteUrl(s.url!))],
-    datePublished: article.published_at,
-    dateModified,
+    ...jsonLdDates(article.published_at, article.date_modified),
     inLanguage: locale,
     // Named Person author, matching /news -- see src/lib/author.ts.
     author: {
@@ -320,15 +332,7 @@ export default async function GuidePage({
             >
               By {ARTICLE_AUTHOR_NAME}
             </Link>
-            {isLaunchGuide ? (
-              <time dateTime={dateModified} className="text-sm font-ibm" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.8)' }}>
-                Updated {fmtLong(dateModified, locale)}
-              </time>
-            ) : (
-              <time dateTime={article.published_at} className="text-sm font-ibm" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.8)' }}>
-                {fmtLong(article.published_at, locale)}
-              </time>
-            )}
+            <ArticleDates published={article.published_at} modified={article.date_modified} locale={locale} style={{ textShadow: '0 1px 8px rgba(0,0,0,0.8)' }} />
             {article.source_url && (
               <a
                 href={article.source_url}

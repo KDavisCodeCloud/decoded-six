@@ -7,6 +7,8 @@ import { soundManager, SoundEvents } from '@/lib/sounds'
 import { ArticleMarkdown } from '@/components/shared/ArticleMarkdown'
 import type { Article } from '@/lib/types'
 import { GuideReviewPanel } from '@/components/dashboard/GuideReviewPanel'
+import { ReleaseQueuePanel } from '@/components/dashboard/ReleaseQueuePanel'
+import { RevisionQueuePanel } from '@/components/dashboard/RevisionQueuePanel'
 
 type GenerateStatus = 'idle' | 'running' | 'queued' | 'error'
 type ArticleTypeOption = 'news' | 'evergreen' | 'conversion'
@@ -378,7 +380,7 @@ export default function QueuePage() {
           <div>
             <h1 className="font-pricedown text-gta-gold text-3xl leading-none">HITL QUEUE</h1>
             <p className="text-quiet text-sm mt-1">
-              {loading ? 'Loading...' : `${pending} pending review · ${revision} needs revision`}
+              {loading ? 'Loading...' : `${pending} pending review · ${revision} needs revision · approving books a release slot (max 5/day)`}
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -500,6 +502,12 @@ export default function QueuePage() {
         {loading && (
           <div className="dash-card p-8 text-center text-quiet text-sm">Loading queue...</div>
         )}
+
+        <RevisionQueuePanel />
+
+        <div className="mb-8">
+          <ReleaseQueuePanel />
+        </div>
 
         {!loading && visible.length === 0 && (
           <div className="dash-card p-12 text-center">

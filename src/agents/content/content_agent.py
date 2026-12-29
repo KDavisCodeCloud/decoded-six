@@ -34,6 +34,7 @@ from typing import Any, Optional
 
 from slugify import slugify
 
+from src.agents.content import body_lint
 from src.agents.content.ds_humanizer import HumanizeError, humanize_article
 from src.agents.content.dedup_gate import check_topic_against_inventory, log_blocked
 
@@ -1288,17 +1289,30 @@ def _guide_template_block(state: dict) -> str:
         f"{video_lines}\n"
         "7. Do NOT write 'On the map', 'Sources' or 'Related guides' sections -- the page renders "
         "those from data.\n"
-        "8. End with '## Frequently Asked Questions' (3-5 Q&A pairs phrased as real searches).\n"
-        "ACCURACY (non-negotiable): every location, unlock condition, payout, price and mission "
-        "name must come from the VERIFIED list in the fact brief. A SINGLE-SOURCE item may only "
-        "appear labeled in the sentence itself as reported by one source and unverified, naming "
-        "the outlet. A CONFLICT must be presented as a conflict with both versions attributed. "
-        "If a detail isn't in the brief, it isn't known: say so or leave it out. Never present "
+        "8. End with '## Frequently Asked Questions' (3-5 Q&A pairs). Each question is a "
+        "natural question in sentence case ending with '?' (\"When do pawn shops unlock?\"), "
+        "never a lowercase keyword string.\n"
+        "ACCURACY AND VOICE (non-negotiable; this OVERRIDES any 'reported by [outlet]' / tier-"
+        "attribution wording in the content standard -- guides are first-hand references, not "
+        "news reports): every location, unlock condition, payout, price and mission name must "
+        "come from the VERIFIED list in the fact brief, and is stated plainly as fact. NEVER name "
+        "another website, outlet, wiki, YouTube channel or creator anywhere in the body, tables, "
+        "headings or FAQ -- the page renders a Sources list for that. No 'according to', "
+        "'reported by', 'per X', 'sources differ', 'safest read', 'multiple sources confirm', "
+        "'reported, not final'. A SINGLE-SOURCE or CONFLICT item is either left out or written "
+        "with the one neutral marker 'Not yet confirmed in-game.' -- and if more than two or "
+        "three facts would need that marker, cut them instead of hedging them. "
+        "If a detail isn't in the brief, leave it out. Never write 'covered separately' or "
+        "'see our guide' without a real [anchor](/guides/slug) link. Never present "
         "GTA Online mechanics as GTA 6 story mode. Never reuse a source's wording, structure or "
         "table layout -- facts only, in DecodedSix's voice.\n"
+        "STYLE: no one-line punchy openers, no sentence fragments for effect, no comma splices. "
+        "Step headings use a colon ('### Step 2: Crack the safe'), never a comma. Write 'GTA 6', "
+        "never 'Gta 6'. Mechanical care: a space after every comma, single spaces.\n"
         "TITLE: 60 characters max, primary keyword first, phrased like the search query. "
         f"Use or tighten: {spec.get('title_hint', '')!r}. EXCERPT: 140-155 characters, states the "
-        "answer plus one hook.\n\n"
+        "answer plus one hook, as one grammatical full sentence that promises nothing the page "
+        "doesn't deliver (no 'every location' when the page gives regions only).\n\n"
     )
 
 
@@ -1433,7 +1447,10 @@ def _node_faq_generator(state: dict, anthropic_client: Any) -> dict:
     system = (
         "Extract the FAQ section from this article (markdown format). "
         "Return ONLY valid JSON: a list of objects with keys 'question' and 'answer'. "
-        "Minimum 3 items. Questions must be written as real search queries. "
+        "Minimum 3 items. Write each question the way a person asks it: a natural, "
+        "complete question in sentence case that ends with a question mark (\"When do "
+        "pawn shops unlock?\"), never a lowercase keyword string. Answers state facts "
+        "plainly and never name another website, outlet or creator. "
         "Each answer must be 2–4 sentences and answer the question directly in sentence one. "
         "No markdown fences."
     )
@@ -1456,7 +1473,7 @@ def _node_faq_generator(state: dict, anthropic_client: Any) -> dict:
         log.warning("[%s] faq_generator parse error: %s — using empty list", AGENT_ID, e)
         pairs = []
 
-    state["faq_pairs"] = pairs
+    state["faq_pairs"] = body_lint.fix_faq_pairs(pairs)
     return state
 
 
@@ -1605,7 +1622,8 @@ def _node_internal_link_injector(state: dict, sb: Any) -> dict:
         def replace_bare(m: re.Match) -> str:
             slug = m.group(1)
             row = slug_map.get(slug)
-            title = (row or {}).get("title") or slug.replace("-", " ").title()
+            title = (row or {}).get("title") or re.sub(r"\bGta (6|Vi)\b", lambda g: "GTA " + g.group(1).upper(),
+                                                      slug.replace("-", " ").title())
             used_slugs.append(slug)
             return f'[{title}]({_path_for(slug)})'
 
@@ -1716,8 +1734,13 @@ def _node_link_validator(state: dict, sb: Any) -> dict:
                 rewrites.append(f"{href} -> {correct} (canonical path for category={category})")
                 return f"[{label}]({correct})"
             return m.group(0)
-        rewrites.append(f"{href} -> {LINK_FALLBACK} (no published page at this path)")
-        return f"[{label}]({LINK_FALLBACK})"
+        # 2026-12-29: a dead link used to become [anchor](LINK_FALLBACK). The
+        # anchor was usually the target's slug title-cased ("Gta 6 Chapter 2
+        # Missables Checking Out"), so 74 anchors across the launch guides
+        # named one page and opened the complete guide -- a mismatch Google
+        # reads as low quality. Unlink instead: keep the words, drop the href.
+        rewrites.append(f"{href} -> unlinked (no published page at this path)")
+        return re.sub(r"\bGta (6|VI)\b", r"GTA \1", label)
 
     state["content"] = _MD_LINK_RE.sub(_check, content)
     state["link_rewrites"] = rewrites
@@ -1875,6 +1898,20 @@ def _node_validator(state: dict) -> dict:
 
     if article_type in GUIDE_TYPES:
         errors.extend(_guide_gate_errors(state))
+
+    # Body lint (2026-12-29, Google standing fix): guide-category pages must
+    # state facts plainly -- no outlet names outside Sources/credits, no hedge
+    # boilerplate, no slug-anchored links to the wrong page. Mechanical slips
+    # are fixed here, not failed. News keeps normal reporter attribution.
+    if ARTICLE_TYPE_CATEGORY.get(article_type) == "guide":
+        state["content"] = body_lint.fix_mechanical(state.get("content") or "")
+        state["faq_pairs"] = body_lint.fix_faq_pairs(state.get("faq_pairs") or [])
+        spec = state.get("guide_spec") or {}
+        extra = [x.get("outlet", "") for x in (spec.get("sources") or []) if isinstance(x, dict)]
+        extra += [v.get("channel_name", "") for v in (spec.get("videos") or []) if isinstance(v, dict)]
+        errors.extend(body_lint.lint_errors(state["content"], state["faq_pairs"],
+                                            extra_outlets=[e.split(" - ")[0].split(" (")[0] for e in extra],
+                                            excerpt=state.get("excerpt", "")))
 
     if article_type == "breaking_news" and "what this means" not in content_lower:
         errors.append("breaking_news requires a \"What This Means\" section")
@@ -2613,15 +2650,54 @@ def run_update_agent(
         new_content = update_block + "\n\n" + content
 
     was_published = article["status"] == "published"
-    update: dict[str, Any] = {
+    if was_published:
+        # 2026-12-29: a LIVE article is never pulled offline for review any
+        # more. This used to set status='needs_revision', which 404'd the page
+        # for the whole review window (the stash bag guide was gone Dec 8-13
+        # after patch 1.3.1) and the re-approval then re-dated it. The update
+        # is staged in article_revisions instead; the live page keeps serving
+        # until Kelvin approves it in the HITL queue.
+        stage_revision(sb, article, kind="update", reason=f"Auto-generated update: {topic}",
+                       content=new_content, created_by=AGENT_ID)
+        _audit(sb, article["id"], "article_update_block_staged", "success")
+        return {"article_id": article["id"], "slug": slug, "was_published": True, "staged": True}
+
+    sb.table("articles").update({
         "content": new_content,
         "word_count": _body_word_count(new_content),
-    }
-    if was_published:
-        update["status"] = "needs_revision"
-        update["hitl_notes"] = f"Auto-generated update from discovery pipeline: {topic}"
-
-    sb.table("articles").update(update).eq("id", article["id"]).execute()
+    }).eq("id", article["id"]).execute()
     _audit(sb, article["id"], "article_update_block_added", "success")
 
     return {"article_id": article["id"], "slug": slug, "was_published": was_published}
+
+
+def stage_revision(sb: Any, article: dict, *, kind: str, reason: str, content: str,
+                   title: Optional[str] = None, excerpt: Optional[str] = None,
+                   faq_pairs: Optional[list] = None, created_by: str = AGENT_ID) -> dict:
+    """Stage a content change to a LIVE article for HITL review (article_revisions).
+
+    The live page keeps serving the current version; approving the revision in
+    the dashboard applies it and moves date_modified (a real content edit).
+    An older pending revision of the same kind is superseded, never stacked.
+    Lint counts before/after are stored so the reviewer sees what changed."""
+    def _lint(c: str, f: Optional[list]) -> dict:
+        faq_text = "\n".join(f"{p.get('question', '')}\n{p.get('answer', '')}" for p in (f or [])
+                             if isinstance(p, dict))
+        return {"outlets": len(body_lint.outlet_mentions(c)) + len(body_lint.outlet_mentions(faq_text)),
+                "hedges": len(body_lint.hedge_mentions(c + "\n" + faq_text)),
+                "prelaunch": len(body_lint.prelaunch_mentions(c)),
+                "mechanical": len(body_lint.mechanical_issues(c)),
+                "bad_links": len(body_lint.mismatched_links(c))}
+    before = _lint(article.get("content") or "", article.get("faq_pairs"))
+    after = _lint(content, faq_pairs if faq_pairs is not None else article.get("faq_pairs"))
+    sb.table("article_revisions").update({"status": "superseded"}).eq("article_id", article["id"]) \
+        .eq("kind", kind).eq("status", "pending").execute()
+    row = {
+        "article_id": article["id"], "kind": kind, "reason": reason[:2000], "content": content,
+        "title": title, "excerpt": excerpt, "faq_pairs": faq_pairs,
+        "word_count": _body_word_count(content), "lint_before": before, "lint_after": after,
+        "created_by": created_by,
+    }
+    res = sb.table("article_revisions").insert(row).execute()
+    _audit(sb, article["id"], "article_revision_staged", f"kind={kind} {before} -> {after}")
+    return (res.data or [row])[0]

@@ -1,53 +1,14 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
-import { revalidatePath } from 'next/cache'
 import { NextResponse, type NextRequest } from 'next/server'
+import { afterLiveChange, revalidateArticleSurfaces, revalidateGuideGroup, sectionFor } from '@/lib/publish'
 import { pingIndexNow } from '@/lib/indexnow'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.thedecodedsix.com'
+import { nextReleaseSlot } from '@/lib/release-queue'
 
 type Action = 'approve' | 'reject' | 'revise' | 'unpublish'
-
-// Listing pages (news/guides) only carried a 60s `revalidate` export with no
-// event-driven invalidation anywhere in the codebase -- confirmed 2026-09-16
-// there wasn't a single revalidatePath/revalidateTag call in the whole repo.
-// Time-based ISR only refreshes on the NEXT request after the window elapses,
-// so a low-traffic route (the bare /news index gets far less direct traffic
-// than individual article permalinks or the homepage) can sit stale for far
-// longer than the nominal window in practice -- this is what actually
-// happened: /news was frozen for weeks even though the underlying data
-// changed constantly, while the homepage (same 60s config, more real
-// traffic) kept looking fresh. Firing this on every status change makes
-// freshness event-driven instead of dependent on traffic hitting the route
-// at the right moment.
-//
-// revalidatePath('/[locale]/news', 'layout') uses the literal bracket
-// pattern Next.js matches against every locale value, not just 'en' --
-// needed because next-intl's 'as-needed' prefix means the default locale
-// has no prefix (/news) while every other locale does (/fr/news, /ja/news).
-function revalidateArticleSurfaces(category: string, slug: string) {
-  const listingSegment = category === 'guide' ? 'guides' : 'news'
-  revalidatePath(`/${listingSegment}`)
-  revalidatePath(`/[locale]/${listingSegment}`, 'layout')
-  revalidatePath(`/${listingSegment}/${slug}`)
-  revalidatePath(`/[locale]/${listingSegment}/[slug]`, 'layout')
-  revalidatePath('/')
-  revalidatePath('/[locale]', 'layout')
-  revalidatePath('/sitemap.xml')
-}
-
-// Launch guides (2026-11-23): a guide's series nav lists only PUBLISHED
-// siblings, so publishing one changes every sibling's page and the hub.
-// Revalidate each explicitly (default + locale-prefixed paths) rather than
-// trusting the layout-wide pattern alone.
-async function revalidateGuideGroup(sb: SupabaseClient, group: string | null, slug: string) {
-  if (!group) return [] as string[]
-  const { data } = await sb.from('articles').select('slug').eq('guide_group', group).eq('status', 'published')
-  const slugs = [...new Set([slug, ...((data as { slug: string }[] | null) ?? []).map(r => r.slug)])]
-  for (const s of slugs) revalidatePath(`/guides/${s}`)
-  return slugs
-}
 
 export async function POST(
   request: NextRequest,
@@ -95,7 +56,7 @@ export async function POST(
 
   const { data: article } = await sb
     .from('articles')
-    .select('id, slug, status, category, article_type, guide_group')
+    .select('id, slug, status, category, article_type, guide_group, first_published_at')
     .eq('id', id)
     .single()
 
@@ -112,6 +73,8 @@ export async function POST(
   }
 
   let auditAction: string
+  let scheduledFor: string | null = null
+  const goesLiveNow = action === 'approve' && !!article.first_published_at
 
   if (action === 'unpublish') {
     if (article.status !== 'published') {
@@ -123,7 +86,10 @@ export async function POST(
     update = { ...update, status: 'archived' }
     auditAction = 'article_unpublished'
   } else {
-    if (!['pending_review', 'needs_revision'].includes(article.status)) {
+    // 'scheduled' (approved, waiting in the release queue) can still be
+    // rejected or sent back for revision before it goes live.
+    if (!['pending_review', 'needs_revision'].includes(article.status)
+        && !(article.status === 'scheduled' && action !== 'approve')) {
       return NextResponse.json(
         { error: `Cannot review article with status '${article.status}'` },
         { status: 409 },
@@ -134,8 +100,20 @@ export async function POST(
     }
     auditAction = `article_${pastTense[action]}`
 
-    if (action === 'approve') {
-      update = { ...update, status: 'published', published_at: now }
+    if (action === 'approve' && article.first_published_at) {
+      // Re-approval of an article that was live before (legacy needs_revision
+      // path). It goes straight back up with its ORIGINAL publish date; the
+      // edit moves date_modified. Root cause of the Dec 13 re-dating: this
+      // used to set published_at = now on every approve.
+      update = { ...update, status: 'published', date_modified: now }
+      auditAction = 'article_reapproved'
+    } else if (action === 'approve') {
+      // First publish: book a release slot (max 5/day, spread out). The
+      // release job publishes it -- see src/lib/release-queue.ts.
+      const slot = await nextReleaseSlot(sb, new Date(now))
+      update = { ...update, status: 'scheduled', scheduled_publish_at: slot.toISOString() }
+      auditAction = 'article_approved_scheduled'
+      scheduledFor = slot.toISOString()
     } else if (action === 'reject') {
       update = { ...update, status: 'archived' }
     } else {
@@ -153,25 +131,24 @@ export async function POST(
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  // Only approve/reject/unpublish change what's publicly visible --
-  // 'revise' just flips to revision_in_progress, nothing public changes.
-  if (action === 'approve' || action === 'reject' || action === 'unpublish') {
+  // Only a live change touches the public site now: a re-approval of a live
+  // article, a reject of a live one, or an unpublish. A first-publish approval
+  // only books a release slot -- the release job does the live side effects.
+  if (goesLiveNow) {
+    await afterLiveChange(sb, article, { agentId: 'dsx-hitl-dashboard', translate: true })
+  } else if (action === 'unpublish' || (action === 'reject' && article.status === 'published')) {
     revalidateArticleSurfaces(article.category, article.slug)
     await revalidateGuideGroup(sb, article.guide_group, article.slug)
-  }
-
-  // Search engines hear about a new/removed page now, not at next crawl.
-  // English URL only -- locale pages are noindex (lib/seo.ts articleRobots).
-  if (action === 'approve' || action === 'unpublish') {
-    const section = article.category === 'guide' ? 'guides' : 'news'
-    await pingIndexNow(sb, [`${siteUrl}/${section}/${article.slug}`], id)
+    if (action === 'unpublish') {
+      await pingIndexNow(sb, [`${siteUrl}/${sectionFor(article.category)}/${article.slug}`], id)
+    }
   }
 
   await sb.from('audit_log').insert({
     agent_id: 'dsx-hitl-dashboard',
     action: auditAction,
     article_id: id,
-    result: 'success',
+    result: scheduledFor ? `success scheduled_publish_at=${scheduledFor}` : 'success',
     error: null,
   })
 
@@ -196,35 +173,6 @@ export async function POST(
       .eq('status', 'pending')
   }
 
-  // Fire-and-forget: translate the article into all 7 supported locales
-  // (Kelvin, 2026-08-07 — reach more people worldwide). Never blocks or
-  // fails the approve response.
-  //
-  // The old comment here claimed "a failure here is still visible" in
-  // ds_translate's own audit_log entries. That reasoning only holds if the
-  // request actually reaches ds_translate. It did not: confirmed 2026-10-01
-  // that DECODEDSIX_API_URL is set to an EMPTY STRING in Vercel production,
-  // so triggerTranslation's `if (!apiUrl) return` guard made every approval
-  // silently skip translation — no error, no log, no row. 8 published
-  // articles ended up with no translations at all and 5 more partial, which
-  // then surfaced as untranslated locale pages serving English. Awaiting it
-  // is NOT the fix (that would block the reviewer on 7 LLM translations);
-  // making the skip audible is.
-  if (action === 'approve') {
-    if (!process.env.DECODEDSIX_API_URL) {
-      console.error(`[translate-trigger] DECODEDSIX_API_URL is unset/empty — translation SKIPPED for ${id}`)
-      await sb.from('audit_log').insert({
-        agent_id: 'dsx-hitl-dashboard',
-        action: 'translate_trigger_skipped',
-        article_id: id,
-        result: 'failure',
-        error: 'DECODEDSIX_API_URL unset or empty — article published untranslated',
-      })
-    } else {
-      void triggerTranslation(id)
-    }
-  }
-
   // Trigger the actual revision agent. Unlike translation (which is a
   // nice-to-have after a successful publish), a failed trigger here can't
   // just be logged and dropped — the article was just moved to
@@ -247,22 +195,7 @@ export async function POST(
     await triggerRevision(id, sb, notes!)
   }
 
-  return NextResponse.json({ success: true, article_id: id, action })
-}
-
-function triggerTranslation(articleId: string): Promise<void> {
-  const apiUrl = process.env.DECODEDSIX_API_URL
-  const apiKey = process.env.DECODEDSIX_API_KEY
-  if (!apiUrl) return Promise.resolve()
-
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
-
-  return fetch(`${apiUrl}/api/translate/${articleId}`, { method: 'POST', headers })
-    .then(() => undefined)
-    .catch((err) => {
-      console.error(`[translate-trigger] failed for article ${articleId}:`, err)
-    })
+  return NextResponse.json({ success: true, article_id: id, action, scheduled_publish_at: scheduledFor })
 }
 
 async function triggerRevision(

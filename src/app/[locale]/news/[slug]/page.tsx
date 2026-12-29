@@ -13,6 +13,7 @@ import { getArticleFallbackImage, articleTags } from '@/lib/article-utils'
 import { routing } from '@/i18n/routing'
 import { Link, permanentRedirect } from '@/i18n/navigation'
 import { articleAlternates, articleRobots } from '@/lib/seo'
+import { ArticleDates, jsonLdDates, effectiveModified } from '@/components/shared/ArticleDates'
 import {
   AUTHOR_NAME as ARTICLE_AUTHOR_NAME,
   AUTHOR_URL as ARTICLE_AUTHOR_URL,
@@ -96,6 +97,7 @@ async function getRelated(category: string, excludeId: string): Promise<Article[
     .select('*')
     .eq('status', 'published')
     .eq('category', category)
+    .eq('noindex', false)
     .neq('id', excludeId)
     .order('published_at', { ascending: false })
     .limit(3)
@@ -137,7 +139,7 @@ export async function generateMetadata({
     description,
     alternates: articleAlternates(`/news/${slug}`, locale),
     // English only in the index -- see articleRobots in lib/seo.ts.
-    robots: articleRobots(locale),
+    robots: articleRobots(locale, article),
     openGraph: {
       title,
       description,
@@ -145,7 +147,7 @@ export async function generateMetadata({
       url: `${siteUrl}${canonicalPath}`,
       siteName: 'Decoded Six',
       publishedTime: article.published_at,
-      modifiedTime: article.created_at,
+      modifiedTime: effectiveModified(article.published_at, article.date_modified) ?? article.published_at,
       authors: [ARTICLE_AUTHOR_NAME],
       section: article.category,
       images: [{ url: ogImage, width: 1200, height: 630 }],
@@ -158,12 +160,6 @@ export async function generateMetadata({
       images: [ogImage],
     },
   }
-}
-
-function fmtLong(iso: string, locale: string) {
-  return new Date(iso).toLocaleDateString(locale, {
-    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
-  })
 }
 
 const CAT_CLASS: Record<string, string> = {
@@ -253,8 +249,7 @@ export default async function ArticlePage({
     headline: title,
     description: excerptText ?? undefined,
     image: [ogImage],
-    datePublished: article.published_at,
-    dateModified: article.published_at,
+    ...jsonLdDates(article.published_at, article.date_modified),
     inLanguage: locale,
     // A named Person with a real bio page, not "DecodedSix Editorial Team" --
     // a faceless Organization byline is the exact pattern a quality classifier
@@ -361,9 +356,7 @@ export default async function ArticlePage({
             >
               By {ARTICLE_AUTHOR_NAME}
             </Link>
-            <time dateTime={article.published_at} className="text-sm font-ibm" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.8)' }}>
-              {fmtLong(article.published_at, locale)}
-            </time>
+            <ArticleDates published={article.published_at} modified={article.date_modified} locale={locale} style={{ textShadow: '0 1px 8px rgba(0,0,0,0.8)' }} />
             {article.source_url && (
               <a
                 href={article.source_url}

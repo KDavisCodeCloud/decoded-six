@@ -9,12 +9,16 @@ const archivo = Archivo({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800', '900'],
   variable: '--font-archivo',
+  // No size-adjust fallback face: it is what emits the empty
+  // <meta name="next-size-adjust"> tag on every page (2026-12-29).
+  adjustFontFallback: false,
 })
 
 const ibmPlexMono = IBM_Plex_Mono({
   subsets: ['latin'],
   weight: ['400', '600', '700'],
   variable: '--font-ibm-plex-mono',
+  adjustFontFallback: false,
 })
 
 const siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'Decoded Six'
@@ -34,8 +38,7 @@ export const metadata: Metadata = {
     template: `%s | ${siteName}`,
   },
   description:
-    'The definitive independent source for GTA 6 news, rumors, interactive maps, vehicle stats, and weekly event guides.',
-  keywords: ['GTA 6', 'Grand Theft Auto 6', 'GTA 6 map', 'GTA 6 news', 'GTA 6 release date'],
+    'Independent GTA 6 guides, collectible and robbery locations, news, and an interactive map of Leonida.',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
@@ -46,7 +49,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     site: '@decodedsix',
     title: `${siteName} | GTA 6 News, Maps & Guides`,
-    description: 'The definitive independent source for GTA 6 news, rumors, interactive maps, vehicle stats, and weekly event guides.',
+    description: 'Independent GTA 6 guides, collectible and robbery locations, news, and an interactive map of Leonida.',
   },
   robots: {
     index: true,
