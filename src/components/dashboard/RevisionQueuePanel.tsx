@@ -9,7 +9,12 @@ import type { ArticleRevision } from '@/lib/types'
 // live page keeps serving the current version until a revision is approved
 // here; approving swaps it in and moves date_modified. Lint counts show what
 // the revision fixed (outlet names, hedges, pre-launch phrasing, ...).
-type Row = ArticleRevision & { articles: { slug: string; title: string; category: string } | null }
+type Row = ArticleRevision & { articles: { slug: string; title: string; category: string; article_type: string | null } | null }
+
+// Hubs first (owner, 2026-12-29): approving a hub before its spokes means the
+// page most internal links point to is clean when Google recrawls the spokes.
+const hubFirst = (a: Row, b: Row) =>
+  Number(b.articles?.article_type === 'guide_hub') - Number(a.articles?.article_type === 'guide_hub')
 
 const LINT_KEYS: [string, string][] = [
   ['outlets', 'outlet names'], ['hedges', 'hedges'], ['prelaunch', 'pre-launch'],
@@ -25,9 +30,9 @@ export function RevisionQueuePanel() {
   const load = useCallback(async () => {
     const sb = createClient()
     const { data } = await sb.from('article_revisions')
-      .select('*, articles(slug, title, category)')
+      .select('*, articles(slug, title, category, article_type)')
       .eq('status', 'pending').order('created_at', { ascending: true })
-    setRows((data as Row[]) ?? [])
+    setRows(((data as Row[]) ?? []).sort(hubFirst))
   }, [])
 
   useEffect(() => { load() }, [load])
@@ -61,7 +66,10 @@ export function RevisionQueuePanel() {
           <li key={r.id} className="rounded-lg border border-dash-border p-3">
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
-                <p className="text-sm font-bold text-bright">{r.title ?? r.articles?.title}</p>
+                <p className="text-sm font-bold text-bright">
+                  {r.articles?.article_type === 'guide_hub' && <span className="mr-2 font-mono text-[10px] text-gta-gold">HUB</span>}
+                  {r.title ?? r.articles?.title}
+                </p>
                 <p className="text-xs text-quiet">{r.kind} · {r.reason}</p>
                 <p className="mt-1 font-mono text-[11px] text-quiet">
                   {LINT_KEYS.map(([k, label]) => `${label} ${r.lint_before?.[k] ?? 0}→${r.lint_after?.[k] ?? 0}`).join(' · ')}

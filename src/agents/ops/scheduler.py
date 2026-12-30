@@ -45,7 +45,8 @@ def tick(sb: Any, check: Optional[Callable[..., dict]] = None,
          map_watch: Optional[Callable[[Any], dict]] = None,
          video_health: Optional[Callable[[Any], dict]] = None,
          patch_watch: Optional[Callable[[Any], dict]] = None,
-         release: Optional[Callable[[Any], dict]] = None) -> dict:
+         release: Optional[Callable[[Any], dict]] = None,
+         release_check: Optional[Callable[[Any], list]] = None) -> dict:
     now = _now()
     ran: dict = {}
     if os.environ.get("VERCEL_USAGE_DISABLED") != "1":
@@ -89,6 +90,16 @@ def tick(sb: Any, check: Optional[Callable[..., dict]] = None,
             ran["release_queue"] = release(sb)
         except Exception as exc:   # already in audit_log
             ran["release_queue"] = {"error": str(exc)}
+        # Live check of recent releases: page 200 + indexable, in sitemap.xml,
+        # IndexNow ping logged. Each release is checked once; failures alert.
+        if release_check is None:
+            from src.agents.ops.release_queue import verify_released as release_check
+        try:
+            checked = release_check(sb)
+            if checked:
+                ran["release_check"] = checked
+        except Exception as exc:
+            ran["release_check"] = {"error": str(exc)}
     return ran
 
 

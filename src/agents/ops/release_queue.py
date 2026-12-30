@@ -27,6 +27,66 @@ def _post(url: str, key: str) -> dict:
     return r.json()
 
 
+def _get(url: str) -> httpx.Response:
+    return httpx.get(url, timeout=40, headers={"User-Agent": "DecodedSix-release-check/1.0", "Cache-Control": "no-cache"})
+
+
+def verify_released(sb: Any, now: Optional[datetime] = None, get: Callable[[str], Any] = _get) -> list[dict]:
+    """End-to-end check of every release in the last 6 hours (owner ask 2026-12-29):
+    the page is live (200, no noindex), it is in sitemap.xml, and an IndexNow
+    ping was logged for it. Runs once per release, at least 3 minutes after it
+    (ISR + sitemap revalidation settle). audit 'release_verified' either way;
+    a failure also raises a Mission Control alert (map_alerts)."""
+    from datetime import timedelta
+    now = now or datetime.now(timezone.utc)
+    rel = (sb.table("audit_log").select("article_id,created_at").eq("action", "article_released")
+           .like("result", "success%").gte("created_at", (now - timedelta(hours=6)).isoformat())
+           .lte("created_at", (now - timedelta(minutes=3)).isoformat()).execute().data or [])
+    out = []
+    for r in rel:
+        aid = r["article_id"]
+        if not aid:
+            continue
+        done = (sb.table("audit_log").select("id").eq("action", "release_verified").eq("article_id", aid)
+                .gte("created_at", r["created_at"]).limit(1).execute().data or [])
+        if done:
+            continue
+        a = sb.table("articles").select("slug,category,status").eq("id", aid).single().execute().data
+        url = f"{SITE}/{'guides' if a['category'] == 'guide' else 'news'}/{a['slug']}"
+        problems = []
+        try:
+            page = get(url)
+            if page.status_code != 200:
+                problems.append(f"page returned {page.status_code}")
+            elif 'name="robots" content="noindex' in page.text:
+                problems.append("page is live but noindex")
+        except Exception as exc:
+            problems.append(f"page fetch failed: {exc}")
+        try:
+            if url not in get(f"{SITE}/sitemap.xml").text:
+                problems.append("not in sitemap.xml")
+        except Exception as exc:
+            problems.append(f"sitemap fetch failed: {exc}")
+        ping = (sb.table("audit_log").select("result,error").eq("action", "indexnow_ping").eq("article_id", aid)
+                .gte("created_at", (datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))
+                                    - timedelta(minutes=10)).isoformat())
+                .order("created_at", desc=True).limit(1).execute().data or [])
+        if not ping:
+            problems.append("no IndexNow ping logged")
+        elif ping[0]["result"] != "success":
+            problems.append(f"IndexNow ping {ping[0]['result']}")
+        ok = not problems
+        sb.table("audit_log").insert({"agent_id": AGENT_ID, "action": "release_verified", "article_id": aid,
+                                      "result": "success" if ok else "failure",
+                                      "error": None if ok else f"{url}: " + "; ".join(problems)}).execute()
+        if not ok:
+            sb.table("map_alerts").insert({"product_id": "decodedsix", "kind": "release_check_failed", "severity": "warning",
+                                           "ref": f"release:{aid}", "title": f"Released article failed its live check: {a['slug']}",
+                                           "detail": {"url": url, "problems": problems}}).execute()
+        out.append({"slug": a["slug"], "ok": ok, "problems": problems})
+    return out
+
+
 def tick(sb: Any, now: Optional[datetime] = None, post: Callable[[str, str], dict] = _post) -> dict:
     now = now or datetime.now(timezone.utc)
     due = (sb.table("articles").select("id").eq("status", "scheduled")

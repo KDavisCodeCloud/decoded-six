@@ -72,6 +72,7 @@ export interface ArticleRevision {
   excerpt: string | null
   content: string
   faq_pairs: FaqPair[] | null
+  sources: { url: string; outlet: string; published?: string }[] | null
   word_count: number | null
   lint_before: Record<string, number>
   lint_after: Record<string, number>

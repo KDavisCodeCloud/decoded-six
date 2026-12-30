@@ -44,6 +44,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (rev.title) patch.title = rev.title
     if (rev.excerpt) patch.excerpt = rev.excerpt
     if (rev.faq_pairs) { patch.faq_pairs = rev.faq_pairs; patch.schema_faq = null }
+    if (Array.isArray(rev.sources)) patch.sources = rev.sources
     const { error } = await sb.from('articles').update(patch).eq('id', article.id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   }
