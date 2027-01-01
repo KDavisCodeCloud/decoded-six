@@ -1520,7 +1520,7 @@ def _node_schema_generator(state: dict) -> dict:
             "@type": "Person",
             "name": "Kelvin L. Davis II",
             "url": f"{SITE_URL}/author/kelvin-davis",
-            "worksFor": {"@type": "Organization", "name": "THD Agentic Systems LLC"},
+            "worksFor": {"@type": "Organization", "name": "THD Agentic Systems"},
         },
         "publisher": {"@type": "Organization", "name": "Decoded Six", "url": SITE_URL},
         "url": article_url,
