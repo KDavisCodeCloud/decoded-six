@@ -3,13 +3,20 @@ import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { ArticleImage } from '@/components/ArticleImage'
 import { unlocalizedAlternates } from '@/lib/seo'
-import { AUTHOR_NAME, AUTHOR_PATH, AUTHOR_URL, AUTHOR_ORG, AUTHOR_TITLE } from '@/lib/author'
+import {
+  AUTHOR_NAME,
+  AUTHOR_PATH,
+  AUTHOR_URL,
+  AUTHOR_ORG,
+  AUTHOR_ORG_DESCRIPTION,
+  AUTHOR_TITLE,
+} from '@/lib/author'
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${AUTHOR_NAME} — Founder & Editor`,
     description:
-      'Kelvin L. Davis II, founder of THD Agentic Systems LLC, on why he built a GTA 6 fan site and how its coverage is made.',
+      `Kelvin L. Davis II, founder of ${AUTHOR_ORG_DESCRIPTION}, on why he built a GTA 6 fan site and how its coverage is made.`,
     alternates: unlocalizedAlternates(AUTHOR_PATH),
   }
 }
@@ -73,7 +80,7 @@ export default function AuthorPage() {
 
           <div className="space-y-6 text-quiet leading-relaxed">
             <p>
-              I&apos;m Kelvin L. Davis II, founder of THD Agentic Systems LLC, and a fan of
+              I&apos;m Kelvin L. Davis II, founder of {AUTHOR_ORG_DESCRIPTION}, and a fan of
               the GTA series along with other Rockstar classics like Bully and Red Dead
               Redemption.
             </p>
